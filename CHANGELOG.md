@@ -4,6 +4,12 @@ All notable changes to Filamentry are documented here. The format follows [Keep 
 
 ## [Unreleased]
 
+- Spool in slot: Filamentry knows which spool sits in which AMS slot. RFID spools are linked automatically and unlinked when the tray empties or another spool is loaded. For other trays it suggests the closest spools; one clear match is preselected. Choose a spool, or add the tray as a new spool. Inventory shows "In Carbon X1 · AMS A3" and a spool can be put in a slot or taken out from its panel.
+- Printers reconnect on their own after Filamentry restarts, once the key is unlocked.
+- Usage per print: every print is recorded with its state, progress and the slots it used. When it ends, the filament use per slot is read from the Bambu cloud and booked as a "used" event on the spool, with the print title. Cancelled prints are booked in proportion. Nothing is booked twice.
+- Prints page with filters, a detail panel, spool linking, changing grams and moving usage to another spool; totals stay right on both spools.
+- Link a spool to a print afterwards: usage from a slot with no spool is booked at the time of the print once you link one. Putting a spool in a slot offers the earlier prints from that slot (same material and colour, last 14 days) to book, per print.
+- Import recent prints from the Bambu cloud (7 to 180 days) without touching any spool; book them per print.
 - Inventory: manufacturers, filaments and spools with a code per spool (F-0001), colours, finish, status, location, purchase details and notes. Several identical spools can be added at once.
 - Add a spool straight from an AMS slot: material, colour, Bambu line, weight and RFID come from the printer. RFID spools in the AMS show which printer and slot they are in.
 - Remaining weight is kept as a history of events (added, weighed, adjusted, emptied). Weigh a spool on a scale and Filamentry subtracts the empty spool weight. A calculation below zero shows 0 and asks you to weigh the spool.

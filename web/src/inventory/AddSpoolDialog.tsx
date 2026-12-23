@@ -48,9 +48,11 @@ interface Props {
   onSaved: (spools: Spool[]) => Promise<void>;
   /** Opens an existing spool (used by "already in inventory"). */
   onOpenSpool: (id: string) => void;
+  /** Start from this AMS slot (the form is prefilled from its tray). */
+  candidate?: AmsCandidate | null;
 }
 
-export function AddSpoolDialog({ locations, onClose, onSaved, onOpenSpool }: Props) {
+export function AddSpoolDialog({ locations, onClose, onSaved, onOpenSpool, candidate }: Props) {
   const toast = useToast();
   const [tab, setTab] = useState<Tab>("manual");
   const [filaments, setFilaments] = useState<Filament[] | null>(null);
@@ -68,7 +70,7 @@ export function AddSpoolDialog({ locations, onClose, onSaved, onOpenSpool }: Pro
       if (!alive) return;
       setFilaments(a.filaments);
       setManufacturers(b.manufacturers);
-      if (a.filaments.length > 0) setMode("existing");
+      if (a.filaments.length > 0 && !candidate) setMode("existing");
     }, () => { if (alive) setFilaments([]); });
     return () => { alive = false; };
   }, []);
@@ -158,6 +160,11 @@ export function AddSpoolDialog({ locations, onClose, onSaved, onOpenSpool }: Pro
     setPrefill(`${c.printerName} · ${c.label}`);
     setTab("manual");
   };
+
+  useEffect(() => {
+    if (candidate) useSlot(candidate);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <Dialog

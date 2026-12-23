@@ -57,7 +57,7 @@ describe("colours and finish", () => {
     expect(artFinish(null, "PETG")).toBe("gloss");
   });
   it("describes where a spool is", () => {
-    expect(placeOf(spool({ inPrinter: { printerId: "p", printerName: "X1C", label: "AMS A3" } }))).toEqual({ kind: "printer", text: "X1C · AMS A3" });
+    expect(placeOf(spool({ inPrinter: { printerId: "p", printerName: "X1C", label: "AMS A3", amsId: 0, slotId: 2, source: "rfid" } }))).toEqual({ kind: "printer", text: "X1C · AMS A3" });
     expect(placeOf(spool({ location: { id: 1, name: "Shelf", kind: "shelf" } }))).toEqual({ kind: "location", text: "Shelf" });
     expect(placeOf(spool()).kind).toBe("none");
   });

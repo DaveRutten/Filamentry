@@ -3,12 +3,13 @@ import { api } from "../api";
 import { Dialog } from "../components/Dialog";
 import { Icon } from "../components/Icon";
 import { Select } from "../components/Select";
-import { Meter, Swatch } from "../components/Swatch";
+import { Meter } from "../components/Swatch";
 import { useToast } from "../components/Toast";
 import { fmtAge, fmtDateTime, fmtNumber } from "../format";
 import { t, type Key } from "../i18n";
 import type { PrinterEntry } from "../store";
-import type { AmsTray, ConnStatus, FtpsResult, RawMessage, Summary } from "../types";
+import type { ConnStatus, FtpsResult, RawMessage, Summary } from "../types";
+import { AmsPanel } from "../usage/AmsPanel";
 
 const statusLabel: Record<ConnStatus, Key> = {
   connected: "status.connected",
@@ -172,7 +173,7 @@ function PrinterCard({ printer, onEdit, onChanged }: { printer: PrinterEntry; on
           <FirmwareBlock s={s} />
         </div>
       ) : snap.status === "connected" ? <p className="muted">{t("printers.print.waiting")}</p> : null}
-      {snap.lastMessageAt ? <AmsBlock s={s} /> : null}
+      {snap.lastMessageAt ? <AmsPanel printerId={printer.id} s={s} stamp={slotStamp(s)} /> : null}
 
       {ftps ? <FtpsBlock r={ftps} /> : null}
       <RawMessages printerId={printer.id} open={rawOpen} setOpen={setRawOpen} stamp={snap.lastMessageAt} />
@@ -238,52 +239,10 @@ function FirmwareBlock({ s }: { s: Summary }) {
   );
 }
 
-function TrayTile({ tray, active, label }: { tray: AmsTray; active: boolean; label: string }) {
-  return (
-    <div className={`tray${active ? " is-active" : ""}${tray.empty ? " is-empty" : ""}`}>
-      <Swatch color={tray.color} cols={tray.cols} empty={tray.empty} />
-      <div className="tray-body">
-        <div className="tray-top"><span className="eyebrow">{label}</span>{active ? <span className="chip live"><span className="dot" />{t("printers.print.activeTray")}</span> : null}</div>
-        {tray.empty ? <span className="muted small">{t("printers.ams.empty")}</span> : (
-          <>
-            <span className="tray-type">{tray.subBrands ?? tray.trayType ?? "–"}{tray.subBrands && tray.trayType ? <small className="muted mono"> {tray.trayType}</small> : null}</span>
-            <div className="tray-meta">
-              <Meter value={tray.remain} warnBelow={15} label={t("printers.ams.remain")} />
-              <span className="num">{tray.remain === null || tray.remain < 0 ? <span className="muted">{t("printers.ams.unknown")}</span> : <>{fmtNumber(tray.remain, { maximumFractionDigits: 0 })}<small className="muted"> %</small></>}</span>
-            </div>
-            <span className={`chip${tray.rfid ? " ok" : ""}`}>{tray.rfid ? t("printers.ams.rfidYes") : t("printers.ams.rfidNo")}</span>
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function AmsBlock({ s }: { s: Summary }) {
-  if (s.ams.length === 0 && !s.externalSpool) return <p className="small muted">{t("printers.ams.none")}</p>;
-  return (
-    <div className="ams">
-      {s.ams.map((u) => (
-        <div key={u.id} className="ams-unit">
-          <div className="ams-head">
-            <h3 className="eyebrow">{t("printers.ams.unit", { n: u.id + 1 })}</h3>
-            <span className="small muted">{t("printers.ams.humidity")} <span className="num">{fmtNumber(u.humidity, { maximumFractionDigits: 0 })}</span> · {t("printers.ams.temp")} <span className="num">{fmtNumber(u.temp)}</span> °C</span>
-          </div>
-          <div className="trays">
-            {u.trays.map((tr) => (
-              <TrayTile key={tr.id} tray={tr} label={`${u.id + 1}.${tr.id + 1}`} active={s.trayNowKind === "ams" && s.trayNowAms === u.id && s.trayNowSlot === tr.id} />
-            ))}
-          </div>
-        </div>
-      ))}
-      {s.externalSpool ? (
-        <div className="ams-unit">
-          <div className="ams-head"><h3 className="eyebrow">{t("printers.ams.external")}</h3></div>
-          <div className="trays"><TrayTile tray={s.externalSpool} label="Ext" active={s.trayNowKind === "external"} /></div>
-        </div>
-      ) : null}
-    </div>
-  );
+/** Changes whenever a tray changes, so the slot list reloads then (and not on every progress message). */
+function slotStamp(s: Summary): string {
+  const t = (x: { id: number; empty: boolean; trayType: string | null; color: string | null; trayUuid: string | null }) => `${x.id}:${x.empty ? 0 : 1}:${x.trayType}:${x.color}:${x.trayUuid}`;
+  return s.ams.map((u) => u.trays.map(t).join(",")).join("|") + "#" + (s.externalSpool ? t(s.externalSpool) : "") + "#" + s.trayNow;
 }
 
 function FtpsBlock({ r }: { r: FtpsResult }) {

@@ -11,8 +11,10 @@ import { t, type Key } from "../i18n";
 import { artFinish, fmtDelta, fmtGrams, fromCents, netFromGross, parseNumber, toCents } from "./helpers";
 import { PlaceLine, StatusChip, spoolLabel } from "./SpoolCard";
 import type { EventKind, Location, SpoolDetail } from "./types";
+import { EarlierDialog } from "../usage/EarlierDialog";
+import type { AssignResult, EarlierUsage, SlotView } from "../usage/types";
 
-type Mode = "weigh" | "adjust" | "move" | "edit" | "delete" | null;
+type Mode = "weigh" | "adjust" | "move" | "slot" | "edit" | "delete" | null;
 
 const EVENT_KEY: Record<EventKind, Key> = {
   created: "inv.event.created", weighed: "inv.event.weighed", adjusted: "inv.event.adjusted", used: "inv.event.used",
@@ -34,6 +36,7 @@ export function SpoolDrawer({ id, locations, onClose, onChanged, onDeleted }: Pr
   const [spool, setSpool] = useState<SpoolDetail | null>(null);
   const [mode, setMode] = useState<Mode>(null);
   const [busy, setBusy] = useState(false);
+  const [earlier, setEarlier] = useState<EarlierUsage[] | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -118,12 +121,22 @@ export function SpoolDrawer({ id, locations, onClose, onChanged, onDeleted }: Pr
         {spool.status === "sealed" ? <button type="button" className="btn ghost" disabled={busy} onClick={() => void post("opened")}><Icon name="box" />{t("inv.act.opened")}</button> : null}
         {!archived ? <button type="button" className="btn ghost" disabled={busy} onClick={() => void post("dried")}><Icon name="droplet" />{t("inv.act.dried")}</button> : null}
         {btn("pin", "inv.act.move", "move")}
+        {!archived ? btn("printer", "slots.putIn", "slot") : null}
+        {spool.inPrinter ? <button type="button" className="btn ghost" disabled={busy} onClick={() => void run(() => api.post(`/api/spools/${id}/take-out`))}><Icon name="printer" />{t("slots.takeOut")}</button> : null}
         {btn("pencil", "inv.act.edit", "edit")}
       </div>
 
       {mode === "weigh" ? <WeighPanel spool={spool} tareIsDefault={tareIsDefault} busy={busy} onSave={(gross) => post("weigh", { grossGrams: gross })} onCancel={() => setMode(null)} /> : null}
       {mode === "adjust" ? <AdjustPanel busy={busy} current={spool.remaining} onSave={(body) => post("adjust", body)} onCancel={() => setMode(null)} /> : null}
       {mode === "move" ? <MovePanel spool={spool} locations={locations} busy={busy} onSave={(locationId) => run(() => api.patch(`/api/spools/${id}`, { locationId }))} onCancel={() => setMode(null)} /> : null}
+      {mode === "slot" ? <SlotPanel spoolId={id} busy={busy} onSave={async (printerId, slot) => {
+        const ok = await run(async () => {
+          const r = await api.post<AssignResult>(`/api/spools/${id}/put-in`, { printerId, amsId: slot.amsId, slotId: slot.slotId });
+          if (r.earlier.length > 0) setEarlier(r.earlier);
+        });
+        return ok;
+      }} onCancel={() => setMode(null)} /> : null}
+      {earlier ? <EarlierDialog spoolId={id} code={spool.code} rows={earlier} onClose={() => setEarlier(null)} onDone={async () => { await load(); await onChanged(); }} /> : null}
       {mode === "edit" ? <EditPanel spool={spool} busy={busy} onSave={(body) => run(() => api.patch(`/api/spools/${id}`, body))} onCancel={() => setMode(null)} /> : null}
       {mode === "delete" ? (
         <div className="panel-inline notice warn" role="alertdialog" aria-label={t("inv.act.delete")}>
@@ -245,6 +258,34 @@ function MovePanel({ spool, locations, busy, onSave, onCancel }: { spool: SpoolD
         </Select>
       </div>
       <Foot busy={busy} disabled={value === String(spool.location?.id ?? "")} onCancel={onCancel} />
+    </form>
+  );
+}
+
+/** Choose a printer slot that holds a tray (any printer that reported its AMS). */
+function SlotPanel({ busy, onSave, onCancel }: { spoolId: string; busy: boolean; onSave: (printerId: string, slot: { amsId: number | null; slotId: number }) => Promise<boolean>; onCancel: () => void }) {
+  const [slots, setSlots] = useState<SlotView[] | null>(null);
+  const [value, setValue] = useState("");
+  useEffect(() => {
+    let alive = true;
+    api.get<{ slots: SlotView[] }>("/api/slots").then((r) => { if (alive) setSlots(r.slots.filter((s) => !s.empty)); }, () => { if (alive) setSlots([]); });
+    return () => { alive = false; };
+  }, []);
+  const key = (s: SlotView) => `${s.printerId}|${s.amsId ?? "x"}|${s.slotId}`;
+  const chosen = slots?.find((s) => key(s) === value);
+  if (slots && slots.length === 0) return <div className="panel-inline small muted">{t("slots.noneToPick")}</div>;
+  return (
+    <form className="panel-inline stack" onSubmit={(e) => { e.preventDefault(); if (chosen) void onSave(chosen.printerId, { amsId: chosen.amsId, slotId: chosen.slotId }); }}>
+      <div className="field"><span>{t("slots.putIn")}</span>
+        <Select value={value} onChange={(e) => setValue(e.target.value)} aria-label={t("slots.putIn")}>
+          <option value="">{t("slots.chooseSlot")}</option>
+          {(slots ?? []).map((s) => (
+            <option key={key(s)} value={key(s)}>{`${s.printerName} · ${s.label} · ${s.tray?.subBrands ?? s.tray?.trayType ?? "–"}${s.spool ? ` (${s.spool.code})` : ""}`}</option>
+          ))}
+        </Select>
+      </div>
+      {chosen?.spool ? <p className="small muted">{t("slots.replaces", { code: chosen.spool.code })}</p> : null}
+      <Foot busy={busy} disabled={!chosen} onCancel={onCancel} />
     </form>
   );
 }

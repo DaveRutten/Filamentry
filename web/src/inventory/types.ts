@@ -24,7 +24,7 @@ export interface Filament {
 
 export interface Location { id: number; name: string; kind: LocationKind; sort: number; createdAt: number; spoolCount: number }
 
-export interface InPrinter { printerId: string; printerName: string; label: string }
+export interface InPrinter { printerId: string; printerName: string; label: string; amsId: number | null; slotId: number; source: "rfid" | "manual" | "suggestion-confirmed" }
 
 export interface Spool {
   id: string;

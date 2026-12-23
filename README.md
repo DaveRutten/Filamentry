@@ -16,6 +16,8 @@ Self-hosted filament inventory for 3D printing. Filamentry tracks how much filam
 ## What the test build does
 
 - **Inventory**: add spools by hand or from an AMS slot, see what is left, weigh or adjust them, and keep track of where each one is stored.
+- **Spool in slot**: RFID spools are linked to their AMS slot automatically; other trays get suggestions, or you pick the spool. Printers reconnect after a restart.
+- **Usage per print**: each print is booked on the spool it used, from the Bambu cloud's per-slot figures. Link a spool to a print afterwards and the history is corrected. Import recent prints too.
 - **Bambu Lab account**: sign in with e-mail and password, plus the e-mail code or authenticator code if your account asks for one. You see your printers and recent print history, with filament use per AMS slot. The password is passed to Bambu Lab and never stored.
 - **Follow a printer live** through the Bambu Lab cloud, with no LAN-only or developer mode needed: print state, progress, layers, AMS units with humidity and temperature, and every slot with material, colour, RFID and remaining percentage (RFID spools only).
 - **LAN connection** (optional): MQTT and an FTPS test straight to the printer with its access code. Recent X1 firmware may need LAN-only mode with developer mode for this.

@@ -7,21 +7,23 @@ import { AboutScreen } from "./screens/About";
 import { BambuScreen } from "./screens/Bambu";
 import { InventoryScreen } from "./screens/Inventory";
 import { PrintersScreen } from "./screens/Printers";
+import { PrintsScreen } from "./screens/Prints";
 import { SetupScreen, UnlockScreen } from "./screens/Setup";
 import { useAccount, usePrinters } from "./store";
 import type { ConnStatus, SetupState } from "./types";
 
-type Route = "inventory" | "printers" | "bambu" | "about";
+type Route = "inventory" | "printers" | "prints" | "bambu" | "about";
 const ROUTES: { id: Route; label: Key; icon: IconName }[] = [
   { id: "inventory", label: "nav.inventory", icon: "box" },
   { id: "printers", label: "nav.printers", icon: "printer" },
+  { id: "prints", label: "nav.prints", icon: "layers" },
   { id: "bambu", label: "nav.bambu", icon: "cloud" },
   { id: "about", label: "nav.about", icon: "info" },
 ];
 
 function routeFromHash(): Route {
   const h = location.hash.replace(/^#\/?/, "");
-  return h === "printers" || h === "bambu" || h === "about" ? h : "inventory";
+  return h === "printers" || h === "prints" || h === "bambu" || h === "about" ? h : "inventory";
 }
 
 function useTheme() {
@@ -125,6 +127,7 @@ function Shell() {
         <div className="screen">
           {route === "inventory" ? <InventoryScreen /> : null}
           {route === "printers" ? <PrintersScreen printers={printers} loaded={loaded} error={error} reload={reload} /> : null}
+          {route === "prints" ? <PrintsScreen /> : null}
           {route === "bambu" ? <BambuScreen account={account} setAccount={setAccount} reloadPrinters={reload} /> : null}
           {route === "about" ? <AboutScreen /> : null}
         </div>
