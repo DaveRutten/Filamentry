@@ -19,10 +19,9 @@
   "status.accountLinked": "Account gekoppeld",
   "status.accountNeedsLogin": "Inloggen nodig",
   "status.accountNone": "Niet gekoppeld",
-
   "setup.title": "Bewaar je herstelwoorden",
   "setup.lede": "Filamentry versleutelt elke toegangscode, token en elk wachtwoord met een sleutel die op deze server is gemaakt. Deze 12 woorden zijn de enige manier om die sleutel terug te krijgen als de sleutelmap kwijtraakt. Ze worden één keer getoond.",
-  "setup.copy": "Woorden kopiëren",
+  "setup.copy": "Kopiëren",
   "setup.copied": "Gekopieerd",
   "setup.confirm": "Ik heb deze in mijn wachtwoordmanager bewaard",
   "setup.continue": "Verder",
@@ -35,7 +34,6 @@
   "unlock.count": "{n} van 12 woorden",
   "unlock.submit": "Ontgrendelen",
   "unlock.failed": "Met deze woorden gaat deze installatie niet open.",
-
   "printers.lede": "Verbind een printer om te zien wat hij over LAN stuurt. Berichten blijven in het geheugen; alleen naam, adres en versleutelde toegangscode worden bewaard.",
   "printers.add": "Printer toevoegen",
   "printers.empty.title": "Nog geen printers",
@@ -100,7 +98,6 @@
   "printers.ftps.empty": "Leeg",
   "printers.ftps.listError": "Deze map kon niet worden getoond",
   "printers.loadFailed": "Printers konden niet worden geladen",
-
   "bambu.title": "Bambu-account",
   "bambu.lede": "Log in om te zien wat de Bambu Lab-cloud voor je account teruggeeft: apparaten, printgeschiedenis en filamentgebruik per slot. Dit gebruikt een onofficiële koppeling, dus alles hier is te verifiëren.",
   "bambu.region": "Regio",
@@ -161,7 +158,6 @@
   "bambu.loadFailed": "Laden vanuit Bambu Lab is mislukt",
   "bambu.excerpt": "Bambu Lab antwoordde (HTTP {status}): {excerpt}",
   "bambu.verify": "te verifiëren",
-
   "about.title": "Over",
   "about.lede": "Filamentry is een zelf gehoste filamentvoorraad. Deze versie test alleen de verbinding met je printer en Bambu Lab-account.",
   "about.version": "Versie",
@@ -172,12 +168,23 @@
   "about.keysNote": "Bewaar een back-up van de sleutelmap los van de datamap, samen met je herstelwoorden. Zonder die kunnen bewaarde toegangscodes en tokens niet worden gelezen.",
   "about.github": "Openen op GitHub",
   "about.state": "Geheimen",
-
   "common.close": "Sluiten",
   "common.copy": "Kopiëren",
   "common.working": "Bezig",
   "common.yes": "Ja",
   "common.no": "Nee",
   "common.retry": "Opnieuw proberen",
-  "common.error": "Er ging iets mis"
+  "common.error": "Er ging iets mis",
+  "setup.oneLine": "Alle 12 woorden op één regel",
+  "setup.copyFailed": "De browser blokkeerde het kopiëren. Klik in het veld en druk op Ctrl+C (Cmd+C op een Mac).",
+  "setup.vaultHint": "In Vaultwarden of Bitwarden: maak een Beveiligde notitie, of een verborgen aangepast veld bij een login-item, met de naam \"Filamentry herstelwoorden\", en plak de regel daarin. Zet de servernaam erbij.",
+  "bambu.token.title": "In plaats daarvan inloggen met een token",
+  "bambu.token.why": "Met tweestapsverificatie vraagt Bambu Lab de code op zijn website, en die zit achter een browsercontrole waar een server niet langs kan. Je kunt in je eigen browser inloggen en Filamentry het token daaruit geven.",
+  "bambu.token.step1": "Open bambulab.com in deze browser en log in, inclusief je authenticatorcode.",
+  "bambu.token.step2": "Open de ontwikkelaarstools (F12), ga naar Application (Opslag in Firefox) → Cookies → https://bambulab.com.",
+  "bambu.token.step3": "Kopieer de waarde van de cookie met de naam token en plak die hieronder.",
+  "bambu.token.field": "Token",
+  "bambu.token.ph": "Plak de waarde van het token",
+  "bambu.token.note": "Filamentry controleert het token bij Bambu Lab en bewaart het daarna versleuteld. Je wachtwoord is niet nodig. Verloopt het token, dan plak je een nieuw. Of het websitetoken voor elke API-aanroep werkt, is nog te verifiëren.",
+  "bambu.token.submit": "Dit token gebruiken"
 }

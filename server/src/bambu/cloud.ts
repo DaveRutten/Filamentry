@@ -44,8 +44,50 @@ export class CloudError extends Error {
   }
 }
 
+/** Bambu Lab's website sits behind a Cloudflare bot check. Filamentry does not try to get past it. */
+export class BotCheckError extends CloudError {
+  readonly code = "bot_check";
+  constructor(status: number) {
+    super("Bambu Lab's website answered with a browser check (Cloudflare) instead of logging in. A server cannot pass that check. Sign in with a token from your own browser instead", status, null);
+    this.name = "BotCheckError";
+  }
+}
+
+export function isBotCheck(res: Response, text: string): boolean {
+  if (res.status !== 403 && res.status !== 503 && res.status !== 429) return false;
+  if (res.headers.get("cf-mitigated") === "challenge") return true;
+  return /<title>\s*Just a moment|challenge-platform|cf-chl-|cf_chl_/i.test(text);
+}
+
+/** Reads `exp` from a JWT-shaped token, in ms. Bambu tokens may not be JWTs (to verify). */
+export function tokenExpiry(token: string): number | null {
+  const part = token.split(".")[1];
+  if (!part) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(part, "base64url").toString("utf8")) as { exp?: unknown };
+    return typeof payload.exp === "number" ? payload.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Accepts the bare token, "token=…", "Bearer …" or a whole cookie header copied from the browser. */
+export function cleanPastedToken(input: string): string {
+  let v = input.trim();
+  const fromCookie = /(?:^|;\s*)token=([^;\s]+)/.exec(v);
+  if (fromCookie?.[1]) v = fromCookie[1];
+  v = v.replace(/^Bearer\s+/i, "").replace(/^["']|["']$/g, "").trim();
+  try {
+    v = decodeURIComponent(v);
+  } catch {
+    /* keep as is */
+  }
+  return v;
+}
+
 /** Short, token-free excerpt of a response body so the user can see what happened. */
-export function sanitizeExcerpt(text: string, max = 200): string {
+export function sanitizeExcerpt(text: string, max = 200): string | null {
+  if (/^\s*</.test(text)) return null; // an HTML page tells the user nothing useful
   return text
     .replace(/("(?:access|refresh)?[tT]oken"\s*:\s*")[^"]*(")/g, "$1[redacted]$2")
     .replace(/("(?:password|tfaKey|dev_access_code)"\s*:\s*")[^"]*(")/g, "$1[redacted]$2")
@@ -186,6 +228,7 @@ export class BambuCloud {
     }
     const { body, text } = await this.json(res);
     this.log?.info({ path, status: res.status }, "bambu cloud response");
+    if (isBotCheck(res, text)) throw new BotCheckError(res.status);
     return { res, body, text };
   }
 
@@ -222,6 +265,7 @@ export class BambuCloud {
       throw new CloudError(`Could not reach Bambu Lab (${(e as Error).message})`);
     }
     const csrfBody = await this.json(csrf);
+    if (isBotCheck(csrf, csrfBody.text)) throw new BotCheckError(csrf.status);
     const cookies = csrf.headers.getSetCookie().map((c) => c.split(";")[0]).filter(Boolean);
     const csrfToken = s(csrfBody.body.csrfToken ?? csrfBody.body.csrf ?? csrfBody.body.token);
     const headers: Record<string, string> = { "Content-Type": "application/json" };
@@ -237,6 +281,7 @@ export class BambuCloud {
     }
     const { body, text } = await this.json(res);
     this.log?.info({ path: "/api/sign-in/tfa", status: res.status }, "bambu cloud response");
+    if (isBotCheck(res, text)) throw new BotCheckError(res.status);
     let token = s(body.accessToken) ?? s(body.token);
     if (!token) {
       for (const c of res.headers.getSetCookie()) {
@@ -261,6 +306,7 @@ export class BambuCloud {
     this.log?.info({ path: path.split("?")[0], status: res.status }, "bambu cloud response");
     if (res.status === 401) throw new NeedsLoginError();
     const { body, text } = await this.json(res);
+    if (isBotCheck(res, text)) throw new BotCheckError(res.status);
     if (!res.ok) throw new CloudError(`Bambu Lab cloud answered HTTP ${res.status}`, res.status, sanitizeExcerpt(text));
     return { body, raw: body };
   }

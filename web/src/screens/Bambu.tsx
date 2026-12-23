@@ -63,6 +63,13 @@ function LoginCard({ account, setAccount }: { account: BambuAccount | null; setA
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [tokenOpen, setTokenOpen] = useState(false);
+  const [token, setToken] = useState("");
+
+  const fail = (e: unknown) => {
+    setError(errorText(e));
+    if (e instanceof ApiError && e.code === "bot_check") setTokenOpen(true);
+  };
 
   const run = async (fn: () => Promise<{ result: string; account: BambuAccount }>) => {
     setBusy(true);
@@ -77,7 +84,7 @@ function LoginCard({ account, setAccount }: { account: BambuAccount | null; setA
       } else if (r.result === "code_required") setStep("code");
       else if (r.result === "tfa_required") setStep("tfa");
     } catch (e) {
-      setError(errorText(e));
+      fail(e);
     } finally {
       setBusy(false);
     }
@@ -89,6 +96,20 @@ function LoginCard({ account, setAccount }: { account: BambuAccount | null; setA
     try {
       await api.post("/api/bambu/code/send", { region, email });
       setSent(true);
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const tokenLogin = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await api.post<{ result: string; account: BambuAccount }>("/api/bambu/login/token", { region, token });
+      setToken("");
+      setAccount(r.account);
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -148,6 +169,25 @@ function LoginCard({ account, setAccount }: { account: BambuAccount | null; setA
           {busy ? t("bambu.loggingIn") : step === "password" ? t("bambu.login") : step === "code" ? t("bambu.codeLogin") : t("bambu.tfaLogin")}
         </button>
       </div>
+
+      <details className="token-login" open={tokenOpen} onToggle={(e) => setTokenOpen(e.currentTarget.open)}>
+        <summary>{t("bambu.token.title")}</summary>
+        <div className="stack tight">
+          <p className="small">{t("bambu.token.why")}</p>
+          <ol className="small steps">
+            <li>{t("bambu.token.step1")}</li>
+            <li>{t("bambu.token.step2")}</li>
+            <li>{t("bambu.token.step3")}</li>
+          </ol>
+          <label className="field"><span>{t("bambu.token.field")}</span>
+            <input className="input mono" type="password" value={token} autoComplete="off" spellCheck={false} placeholder={t("bambu.token.ph")} onChange={(e) => setToken(e.target.value)} />
+          </label>
+          <p className="small muted">{t("bambu.token.note")}</p>
+          <div className="row end">
+            <button type="button" className="btn" disabled={busy || token.trim().length < 20} onClick={() => void tokenLogin()}>{busy ? t("bambu.loggingIn") : t("bambu.token.submit")}</button>
+          </div>
+        </div>
+      </details>
     </form>
   );
 }

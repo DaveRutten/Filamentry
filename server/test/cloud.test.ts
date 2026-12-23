@@ -1,6 +1,6 @@
 import { Writable } from "node:stream";
 import { describe, expect, it } from "vitest";
-import { BambuCloud, CloudError, NeedsLoginError, sanitizeRaw } from "../src/bambu/cloud.js";
+import { BambuCloud, BotCheckError, CloudError, NeedsLoginError, cleanPastedToken, sanitizeRaw, tokenExpiry } from "../src/bambu/cloud.js";
 import { BambuService } from "../src/bambu/service.js";
 import { PrinterService } from "../src/printers/service.js";
 import { createLogger } from "../src/logger.js";
@@ -169,6 +169,83 @@ describe("bambu cloud login", () => {
     const all = t.cap.lines.join("");
     expect(all.length).toBeGreaterThan(0);
     for (const secret of [PASSWORD, TOKEN, "12345678", "111111", "refresh-secret-value"]) expect(all).not.toContain(secret);
+  });
+});
+
+const CHALLENGE = `<!DOCTYPE html><html lang="en-US"><head><title>Just a moment...</title></head><body><script src="/cdn-cgi/challenge-platform/x.js"></script></body></html>`;
+
+describe("browser check and token sign-in", () => {
+  it("a Cloudflare challenge on the tfa step becomes a bot_check error without HTML", async () => {
+    const cloud = new BambuCloud(async (url) => {
+      if (url.endsWith("/api/csrf")) return json({ csrfToken: "c" });
+      return new Response(CHALLENGE, { status: 403, headers: { "Content-Type": "text/html", "cf-mitigated": "challenge" } });
+    });
+    const err = await cloud.loginTfa("global", "k", "123456").catch((e) => e);
+    expect(err).toBeInstanceOf(BotCheckError);
+    expect(err.code).toBe("bot_check");
+    expect(err.excerpt).toBeNull();
+    expect(err.message).not.toContain("<");
+  });
+
+  it("detects the challenge page by its body too, and on the csrf call", async () => {
+    let calls = 0;
+    const cloud = new BambuCloud(async () => {
+      calls++;
+      return new Response(CHALLENGE, { status: 403 });
+    });
+    await expect(cloud.loginTfa("global", "k", "123456")).rejects.toBeInstanceOf(BotCheckError);
+    expect(calls).toBe(1); // stops at the csrf call, no retries
+  });
+
+  it("an ordinary 403 with JSON is not treated as a browser check", async () => {
+    const cloud = new BambuCloud(async () => json({ error: "forbidden" }, 403));
+    const err = await cloud.login("global", "a@b.c", "x").catch((e) => e);
+    expect(err).toBeInstanceOf(CloudError);
+    expect(err).not.toBeInstanceOf(BotCheckError);
+  });
+
+  it("other HTML error pages give no excerpt", async () => {
+    const cloud = new BambuCloud(async () => new Response("<html><body>Bad gateway</body></html>", { status: 502 }));
+    const err = await cloud.login("global", "a@b.c", "x").catch((e) => e);
+    expect(err.excerpt).toBeNull();
+  });
+
+  it("cleans pasted tokens", () => {
+    expect(cleanPastedToken(`  ${TOKEN}  `)).toBe(TOKEN);
+    expect(cleanPastedToken(`token=${TOKEN}`)).toBe(TOKEN);
+    expect(cleanPastedToken(`Bearer ${TOKEN}`)).toBe(TOKEN);
+    expect(cleanPastedToken(`"${TOKEN}"`)).toBe(TOKEN);
+    expect(cleanPastedToken(`lang=en; token=${TOKEN}; other=1`)).toBe(TOKEN);
+  });
+
+  it("reads the expiry of a JWT-shaped token and ignores others", () => {
+    const payload = Buffer.from(JSON.stringify({ exp: 1_900_000_000 })).toString("base64url");
+    expect(tokenExpiry(`aaa.${payload}.sig`)).toBe(1_900_000_000_000);
+    expect(tokenExpiry(TOKEN)).toBeNull();
+  });
+
+  it("token sign-in checks the token, stores it encrypted and keeps no e-mail", async () => {
+    const t = setup((url, init) => {
+      if (api(url) === "/v1/design-user-service/my/preference") {
+        expect((init?.headers as Record<string, string>).Authorization).toBe(`Bearer ${TOKEN}`);
+        return json({ uid: 42 });
+      }
+      return json({}, 404);
+    });
+    expect(await t.svc.loginWithToken("global", `token=${TOKEN}`)).toBe("ok");
+    const row = t.env.repo.getBambuAccount()!;
+    expect(row.token.startsWith("enc:v1:")).toBe(true);
+    expect(JSON.stringify(row)).not.toContain(TOKEN);
+    expect(t.svc.account()).toMatchObject({ linked: true, uid: "42", emailMasked: null, needsLogin: false });
+    expect(t.cap.lines.join("")).not.toContain(TOKEN);
+  });
+
+  it("a rejected token is not stored", async () => {
+    const t = setup(() => json({}, 401));
+    const err = await t.svc.loginWithToken("global", TOKEN).catch((e) => e);
+    expect(err).toBeInstanceOf(CloudError);
+    expect(err.message).toContain("did not accept");
+    expect(t.env.repo.getBambuAccount()).toBeFalsy();
   });
 });
 

@@ -6,6 +6,8 @@ import {
   BambuCloud,
   CloudError,
   NeedsLoginError,
+  cleanPastedToken,
+  tokenExpiry,
   type BoundDevice,
   type CloudTask,
   type LoginResult,
@@ -90,6 +92,35 @@ export class BambuService {
     const p = this.pending;
     if (!p || p.kind !== "tfa" || !p.tfaKey) throw new CloudError("No two-step login is waiting for a code");
     return this.handle(p.region, p.account, await this.cloud.loginTfa(p.region, p.tfaKey, code));
+  }
+
+  /**
+   * For accounts where the password login is blocked (two-step login behind Bambu Lab's browser check):
+   * the user signs in on bambulab.com in their own browser and pastes the `token` cookie here.
+   * The token is checked against the API before it is stored, encrypted.
+   */
+  async loginWithToken(region: Region, pasted: string): Promise<LoginOutcome> {
+    const token = cleanPastedToken(pasted);
+    if (token.length < 20) throw new CloudError("That does not look like a token");
+    let uid: string;
+    try {
+      uid = await this.cloud.getUid(region, token);
+    } catch (e) {
+      if (e instanceof NeedsLoginError) throw new CloudError("Bambu Lab did not accept this token. Copy it again after signing in", 401);
+      throw e;
+    }
+    const now = Date.now();
+    this.repo.saveBambuAccount({
+      region,
+      email: "",
+      uid,
+      token: this.keys.encrypt("bambu_account", "token", 1, token),
+      obtainedAt: now,
+      expiresAt: tokenExpiry(token),
+      needsLogin: false,
+    });
+    this.pending = null;
+    return "ok";
   }
 
   private async handle(region: Region, account: string, r: LoginResult): Promise<LoginOutcome> {

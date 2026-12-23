@@ -44,7 +44,7 @@ export function buildApp(deps: AppDeps) {
       return reply.code(400).send({ error: err.issues.map((i) => `${i.path.join(".") || "request"}: ${i.message}`).join("; ") });
     }
     if (err instanceof NeedsLoginError) return reply.code(401).send({ error: err.message, code: "needs_login" });
-    if (err instanceof CloudError) return reply.code(502).send({ error: err.message, status: err.status, excerpt: err.excerpt });
+    if (err instanceof CloudError) return reply.code(502).send({ error: err.message, code: (err as { code?: string }).code, status: err.status, excerpt: err.excerpt });
     if (err instanceof PrinterNotFound) return reply.code(404).send({ error: err.message });
     if (err instanceof PrinterConfigError) return reply.code(400).send({ error: err.message });
     const e = err as { statusCode?: number; message?: string };
@@ -158,6 +158,10 @@ export function buildApp(deps: AppDeps) {
   app.post("/api/bambu/login/tfa", async (req) => {
     const b = z.object({ code: z.string().trim().min(4).max(12) }).parse(req.body);
     return { result: await bambu.loginTfa(b.code), account: bambu.account() };
+  });
+  app.post("/api/bambu/login/token", async (req) => {
+    const b = z.object({ region, token: z.string().trim().min(20).max(8192) }).parse(req.body);
+    return { result: await bambu.loginWithToken(b.region, b.token), account: bambu.account() };
   });
   app.post("/api/bambu/logout", async () => {
     bambu.logout();

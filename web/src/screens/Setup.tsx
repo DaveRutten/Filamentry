@@ -2,26 +2,28 @@ import { useEffect, useState } from "react";
 import { api, ApiError } from "../api";
 import { Icon } from "../components/Icon";
 import { t } from "../i18n";
+import { copyText } from "../clipboard";
 
 export function SetupScreen({ onDone }: { onDone: () => void }) {
   const [words, setWords] = useState<string[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     api.get<{ words: string[] }>("/api/setup/recovery").then((r) => setWords(r.words), () => setFailed(true));
   }, []);
 
+  const line = words ? words.join(" ") : "";
   const copy = async () => {
     if (!words) return;
-    try {
-      await navigator.clipboard.writeText(words.join(" "));
+    const ok = await copyText(line);
+    setCopyFailed(!ok);
+    if (ok) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
-    } catch {
-      /* clipboard needs a secure context; the words stay on screen to copy by hand */
     }
   };
   const next = async () => {
@@ -49,11 +51,26 @@ export function SetupScreen({ onDone }: { onDone: () => void }) {
             ))}
           </ol>
         )}
-        <div className="row">
-          <button type="button" className="btn ghost" onClick={copy} disabled={!words}>
-            <Icon name={copied ? "check" : "copy"} />{copied ? t("setup.copied") : t("setup.copy")}
-          </button>
+        <div className="field">
+          <span>{t("setup.oneLine")}</span>
+          <div className="copyline">
+            <input
+              className="input mono"
+              readOnly
+              value={line}
+              aria-label={t("setup.oneLine")}
+              onFocus={(e) => e.currentTarget.select()}
+              onClick={(e) => e.currentTarget.select()}
+              spellCheck={false}
+              autoComplete="off"
+            />
+            <button type="button" className="btn" onClick={copy} disabled={!words}>
+              <Icon name={copied ? "check" : "copy"} />{copied ? t("setup.copied") : t("setup.copy")}
+            </button>
+          </div>
+          {copyFailed ? <span className="small warn-text" role="alert">{t("setup.copyFailed")}</span> : null}
         </div>
+        <p className="small muted">{t("setup.vaultHint")}</p>
         <label className="checkrow">
           <input type="checkbox" className="check" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
           <span>{t("setup.confirm")}</span>
