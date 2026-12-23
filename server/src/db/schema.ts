@@ -24,6 +24,8 @@ export const printers = sqliteTable("printers", {
   serial: text("serial").notNull(),
   accessCode: text("access_code").notNull().default(""), // encrypted
   connection: text("connection", { enum: ["lan", "cloud"] }).notNull(),
+  /** Connect on startup. Set by Connect, cleared by Disconnect. */
+  autoConnect: integer("auto_connect", { mode: "boolean" }).notNull().default(false),
   createdAt: integer("created_at").notNull(),
   updatedAt: integer("updated_at").notNull(),
 });
@@ -152,4 +154,116 @@ export const spoolEvents = sqliteTable(
     source: text("source", { enum: EVENT_SOURCES }).notNull().default("manual"),
   },
   (t) => [index("spool_events_spool").on(t.spoolId, t.at)],
+);
+
+// ---- printer slots and usage ----
+
+export const ASSIGNMENT_SOURCES = ["rfid", "manual", "suggestion-confirmed"] as const;
+export type AssignmentSource = (typeof ASSIGNMENT_SOURCES)[number];
+
+/**
+ * Which spool sits in which slot. A row stays "active" (endedAt null) until the spool is taken out or the tray
+ * changes; ended rows are the slot history. The tray fields are the fingerprint used to notice a swap.
+ */
+export const slotAssignments = sqliteTable(
+  "slot_assignments",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    printerId: text("printer_id")
+      .notNull()
+      .references(() => printers.id, { onDelete: "cascade" }),
+    /** AMS unit id; null = the external spool holder. */
+    amsId: integer("ams_id"),
+    slotId: integer("slot_id").notNull(),
+    spoolId: text("spool_id")
+      .notNull()
+      .references(() => spools.id, { onDelete: "cascade" }),
+    assignedAt: integer("assigned_at").notNull(),
+    endedAt: integer("ended_at"),
+    source: text("source", { enum: ASSIGNMENT_SOURCES }).notNull(),
+    trayType: text("tray_type"),
+    /** "#RRGGBB" */
+    trayColor: text("tray_color"),
+    trayUuid: text("tray_uuid"),
+  },
+  (t) => [
+    uniqueIndex("slot_assignments_active_spool").on(t.spoolId).where(sql`${t.endedAt} is null`),
+    index("slot_assignments_printer").on(t.printerId),
+  ],
+);
+
+export const JOB_STATES = ["running", "finished", "failed", "cancelled", "unknown"] as const;
+export type JobState = (typeof JOB_STATES)[number];
+/**
+ * pending: ended, usage not resolved yet (waiting for the cloud task). booked: usage events written.
+ * unknown: no cloud data, grams are filled in by hand. not_booked: imported past job, nothing booked.
+ * skipped: the user decided not to book it.
+ */
+export const USAGE_STATUSES = ["pending", "booked", "unknown", "not_booked", "skipped"] as const;
+export type UsageStatus = (typeof USAGE_STATUSES)[number];
+export const JOB_SOURCES = ["live", "backfill"] as const;
+export type JobSource = (typeof JOB_SOURCES)[number];
+
+export interface SlotSeen {
+  amsId: number | null;
+  slotId: number;
+  /** The spool in that slot when the slot was first used in this job. */
+  spoolId: string | null;
+}
+
+export const printJobs = sqliteTable(
+  "print_jobs",
+  {
+    id: text("id").primaryKey(),
+    /** Null after the printer was removed; the name below stays. */
+    printerId: text("printer_id").references(() => printers.id, { onDelete: "set null" }),
+    printerName: text("printer_name").notNull(),
+    title: text("title").notNull(),
+    startedAt: integer("started_at").notNull(),
+    endedAt: integer("ended_at"),
+    state: text("state", { enum: JOB_STATES }).notNull(),
+    percent: real("percent"),
+    layer: integer("layer"),
+    totalLayers: integer("total_layers"),
+    lastSeenAt: integer("last_seen_at").notNull(),
+    source: text("source", { enum: JOB_SOURCES }).notNull().default("live"),
+    usageStatus: text("usage_status", { enum: USAGE_STATUSES }).notNull(),
+    /** Grams for the whole print from the cloud task (slicer). */
+    totalGrams: real("total_grams"),
+    /** Seconds, from the cloud task. */
+    costTime: integer("cost_time"),
+    /** Cloud task id, or "deviceId:startTime" when the task has no id. Unique, so a job is never booked twice. */
+    dedupeKey: text("dedupe_key"),
+    /** Raw numeric status of the cloud task (meaning to verify). */
+    cloudStatus: integer("cloud_status"),
+    /** Slots seen in use while the job ran (JSON). */
+    slotsSeen: text("slots_seen", { mode: "json" }).$type<SlotSeen[]>().notNull().default(sql`'[]'`),
+  },
+  (t) => [uniqueIndex("print_jobs_dedupe").on(t.dedupeKey), index("print_jobs_started").on(t.startedAt), index("print_jobs_printer").on(t.printerId)],
+);
+
+export const USAGE_METHODS = ["slicer", "slicer-scaled", "gcode", "manual"] as const;
+export type UsageMethod = (typeof USAGE_METHODS)[number];
+
+export const printUsage = sqliteTable(
+  "print_usage",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    jobId: text("job_id")
+      .notNull()
+      .references(() => printJobs.id, { onDelete: "cascade" }),
+    /** Null = used a slot without a known spool ("unassigned"). */
+    spoolId: text("spool_id").references(() => spools.id, { onDelete: "set null" }),
+    amsId: integer("ams_id"),
+    slotId: integer("slot_id").notNull(),
+    /** Null = unknown, to be filled in by hand. */
+    grams: real("grams"),
+    method: text("method", { enum: USAGE_METHODS }).notNull(),
+    /** Slicer filament type and colour, for display when no spool is known. */
+    material: text("material"),
+    color: text("color"),
+    /** True while a `used` event for exactly `grams` exists on `spoolId`. */
+    booked: integer("booked", { mode: "boolean" }).notNull().default(false),
+  },
+  (t) => [index("print_usage_job").on(t.jobId), index("print_usage_spool").on(t.spoolId)],
 );

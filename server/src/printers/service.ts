@@ -23,6 +23,8 @@ export interface PrinterView {
   accessCodeSet: boolean;
   /** Last two characters only, for recognition. */
   accessCodeHint: string | null;
+  /** Reconnects on startup. */
+  autoConnect: boolean;
   createdAt: number;
   updatedAt: number;
 }
@@ -84,6 +86,7 @@ export class PrinterService extends EventEmitter {
       connection: row.connection,
       accessCodeSet: Boolean(row.accessCode),
       accessCodeHint: hint,
+      autoConnect: row.autoConnect,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
     };
@@ -110,6 +113,7 @@ export class PrinterService extends EventEmitter {
       serial: input.serial,
       accessCode: input.accessCode ? this.keys.encrypt("printers", "access_code", id, input.accessCode) : "",
       connection: input.connection,
+      autoConnect: false,
       createdAt: now,
       updatedAt: now,
     };
@@ -127,6 +131,8 @@ export class PrinterService extends EventEmitter {
     if (patch.accessCode) next.accessCode = this.keys.encrypt("printers", "access_code", id, patch.accessCode);
     this.repo.updatePrinter(id, next);
     this.runtimes.get(id)?.disconnect();
+    // A changed address or code should take effect for a printer that was following along.
+    if (row.autoConnect) this.connect(id);
     return this.view(this.get(id));
   }
 
@@ -152,8 +158,13 @@ export class PrinterService extends EventEmitter {
     return { url: `mqtts://${MQTT_HOST[c.region]}:8883`, username: `u_${c.uid}`, password: c.token, serial: row.serial, tlsInsecure: false };
   }
 
+  /**
+   * Connect sets the auto-connect flag, so the printer is followed again after a restart.
+   * A printer that cannot connect right now (no account, wrong code) keeps the flag and shows its error.
+   */
   connect(id: string): PrinterSnapshot {
     const row = this.get(id);
+    if (!row.autoConnect) this.repo.updatePrinter(id, { autoConnect: true });
     const rt = this.runtime(id);
     try {
       rt.connect(this.target(row));
@@ -167,7 +178,8 @@ export class PrinterService extends EventEmitter {
   }
 
   disconnect(id: string): PrinterSnapshot {
-    this.get(id);
+    const row = this.get(id);
+    if (row.autoConnect) this.repo.updatePrinter(id, { autoConnect: false });
     const rt = this.runtime(id);
     rt.disconnect();
     return rt.snapshot();
@@ -189,6 +201,23 @@ export class PrinterService extends EventEmitter {
     const code = this.decryptCode(row);
     if (!code) throw new PrinterConfigError("This printer has no access code");
     return { host: row.host, code };
+  }
+
+  /**
+   * Connects every printer with the auto-connect flag that is not already connecting or connected.
+   * Needs the keys to be unlocked (access codes are encrypted); does nothing while locked.
+   */
+  autoConnectAll(): string[] {
+    if (!this.keys.isUnlocked) return [];
+    const started: string[] = [];
+    for (const row of this.repo.listPrinters()) {
+      if (!row.autoConnect) continue;
+      const st = this.runtimes.get(row.id)?.status;
+      if (st === "connected" || st === "connecting") continue;
+      this.connect(row.id);
+      started.push(row.id);
+    }
+    return started;
   }
 
   shutdown(): void {

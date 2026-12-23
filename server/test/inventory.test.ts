@@ -12,6 +12,7 @@ import { buildApp, createBambuCloud } from "../src/http/app.js";
 import { amsCandidates, slotLabel, toHex } from "../src/inventory/ams.js";
 import { defaultDensity } from "../src/inventory/materials.js";
 import { InventoryService } from "../src/inventory/service.js";
+import { SlotService } from "../src/usage/slots.js";
 import { computeRemaining, isLow, percentOf } from "../src/inventory/weights.js";
 import { createLogger } from "../src/logger.js";
 import { PrinterService } from "../src/printers/service.js";
@@ -263,14 +264,15 @@ describe("AMS candidates", () => {
   });
 
   it("matches trays to spools by RFID and marks the spool as in the printer", () => {
-    const { inv, printer } = boot();
+    const { inv, printer, env, printers } = boot();
     const [s] = inv.createSpools({ filament: PLA, rfidUuid: "ABCDEF0123456789ABCDEF0123456789" });
     const [other] = inv.createSpools({ filament: PLA, rfidUuid: "SOMETHINGELSE" });
+    new SlotService(env.repo, printers, inv).sync(snapshotOf(printer.id)); // what the live printer messages trigger
     const cands = inv.amsCandidates();
     expect(cands.find((c) => c.label === "AMS A1")!.matchedSpoolId).toBe(s!.id);
     expect(cands.find((c) => c.label === "AMS A4")!.matchedSpoolId).toBeNull();
     const view = inv.listSpools().find((x) => x.id === s!.id)!;
-    expect(view.inPrinter).toEqual({ printerId: printer.id, printerName: "X1C workshop", label: "AMS A1" });
+    expect(view.inPrinter).toEqual({ printerId: printer.id, printerName: "X1C workshop", label: "AMS A1", amsId: 0, slotId: 0, source: "rfid" });
     expect(inv.listSpools().find((x) => x.id === other!.id)!.inPrinter).toBeNull();
     expect(inv.getSpool(s!.id).inPrinter?.label).toBe("AMS A1");
   });

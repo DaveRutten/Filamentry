@@ -5,6 +5,8 @@ import { Repo } from "./db/repo.js";
 import { BambuService } from "./bambu/service.js";
 import { buildApp, createBambuCloud } from "./http/app.js";
 import { createLogger } from "./logger.js";
+import { InventoryService } from "./inventory/service.js";
+import { UsageService } from "./usage/index.js";
 import { PrinterService } from "./printers/service.js";
 
 async function main(): Promise<void> {
@@ -25,9 +27,12 @@ async function main(): Promise<void> {
 
   const printers = new PrinterService(repo, keys);
   const bambu = new BambuService(repo, keys, createBambuCloud(logger), printers);
-  const app = buildApp({ config, logger, keys, repo, db: handle, printers, bambu });
+  const inventory = new InventoryService(repo, printers);
+  const usage = new UsageService(repo, printers, inventory, bambu, { logger });
+  const app = buildApp({ config, logger, keys, repo, db: handle, printers, bambu, inventory, usage });
 
   const stop = async () => {
+    usage.stop();
     printers.shutdown();
     await app.close();
     handle.close();
@@ -37,6 +42,9 @@ async function main(): Promise<void> {
   process.on("SIGINT", stop);
 
   await app.listen({ port: config.port, host: config.host });
+  // Follow the printers that were connected before the restart. Locked installations do this after unlocking.
+  usage.start();
+  printers.autoConnectAll();
 }
 
 main().catch((e) => {

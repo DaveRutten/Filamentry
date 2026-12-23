@@ -146,6 +146,8 @@ export interface TaskSlot {
 }
 
 export interface CloudTask {
+  /** Stable task id when the cloud sends one (field `id`, to verify); used to de-duplicate jobs. */
+  id: string | null;
   title: string;
   status: number | null;
   startTime: string | null;
@@ -185,6 +187,7 @@ export function mapTask(t: unknown): CloudTask {
   const o = rec(t);
   const mapping = Array.isArray(o.amsDetailMapping) ? o.amsDetailMapping : [];
   return {
+    id: s(o.id),
     title: String(o.title ?? o.designTitle ?? ""),
     status: n(o.status),
     startTime: s(o.startTime),

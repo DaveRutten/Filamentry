@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { FilamentRow, LocationRow, ManufacturerRow, Repo, SpoolEventRow, SpoolJoined, SpoolRow } from "../db/repo.js";
-import type { EventKind, EventSource, Finish, LocationKind, SpoolStatus } from "../db/schema.js";
+import type { AssignmentSource, EventKind, EventSource, Finish, LocationKind, SpoolStatus } from "../db/schema.js";
 import type { PrinterSnapshot } from "../printers/runtime.js";
-import { amsCandidates, type AmsCandidate } from "./ams.js";
+import { amsCandidates, slotLabel, type AmsCandidate } from "./ams.js";
 import { InventoryConflict, InventoryInvalid, InventoryNotFound } from "./errors.js";
 import { DEFAULT_SPOOL_WEIGHT, defaultDensity } from "./materials.js";
 import { computeRemaining, effectiveSpoolWeight, isLow, percentOf } from "./weights.js";
@@ -35,6 +35,10 @@ export interface InPrinter {
   printerId: string;
   printerName: string;
   label: string;
+  /** AMS unit id; null = the external holder. */
+  amsId: number | null;
+  slotId: number;
+  source: AssignmentSource;
 }
 
 export interface SpoolView {
@@ -318,10 +322,6 @@ export class InventoryService {
 
   // ---- spools ----
 
-  private liveTrays(): AmsCandidate[] {
-    const entries = this.printers.list().map((p) => ({ name: p.name, snapshot: this.printers.snapshot(p.id) }));
-    return amsCandidates(entries, () => null);
-  }
 
   private view(j: SpoolJoined, live: Map<string, InPrinter>): SpoolView {
     const { spool: s, filament: f, manufacturer: m, location: l } = j;
@@ -351,13 +351,19 @@ export class InventoryService {
       createdAt: s.createdAt,
       updatedAt: s.updatedAt,
       emptiedAt: s.emptiedAt,
-      inPrinter: s.rfidUuid ? (live.get(s.rfidUuid) ?? null) : null,
+      inPrinter: live.get(s.id) ?? null,
     };
   }
 
+  /** Where spools are, from the slot assignments (RFID matches and manual choices alike). */
   private liveMap(): Map<string, InPrinter> {
+    const names = new Map(this.printers.list().map((p) => [p.id, p.name]));
     const m = new Map<string, InPrinter>();
-    for (const c of this.liveTrays()) if (c.trayUuid) m.set(c.trayUuid, { printerId: c.printerId, printerName: c.printerName, label: c.label });
+    for (const a of this.repo.listActiveAssignments()) {
+      const printerName = names.get(a.printerId);
+      if (printerName === undefined) continue;
+      m.set(a.spoolId, { printerId: a.printerId, printerName, label: slotLabel(a.amsId, a.slotId), amsId: a.amsId, slotId: a.slotId, source: a.source });
+    }
     return m;
   }
 
@@ -621,7 +627,12 @@ export class InventoryService {
   /** Filled AMS slots and external spools of all printers, to prefill "add a spool". */
   amsCandidates(): AmsCandidate[] {
     const entries = this.printers.list().map((p) => ({ name: p.name, snapshot: this.printers.snapshot(p.id) }));
-    return amsCandidates(entries, (uuid) => (uuid ? (this.repo.findSpoolByRfid(uuid)?.id ?? null) : null));
+    const list = amsCandidates(entries, (uuid) => (uuid ? (this.repo.findSpoolByRfid(uuid)?.id ?? null) : null));
+    // A spool the owner put in this slot by hand counts as matched too.
+    for (const c of list) {
+      if (c.matchedSpoolId === null) c.matchedSpoolId = this.repo.findActiveAssignmentBySlot(c.printerId, c.amsId, c.slotId)?.spoolId ?? null;
+    }
+    return list;
   }
 }
 

@@ -15,6 +15,13 @@
       "when": 1798039022014,
       "tag": "0001_worthless_gravity",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798042873169,
+      "tag": "0002_robust_susan_delgado",
+      "breakpoints": true
     }
   ]
 }

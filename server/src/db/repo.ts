@@ -1,6 +1,6 @@
-import { and, asc, count, desc, eq, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import type { Db } from "./index.js";
-import { bambuAccount, filaments, keyWrap, locations, manufacturers, meta, printers, spoolEvents, spools } from "./schema.js";
+import { bambuAccount, filaments, keyWrap, locations, manufacturers, meta, printJobs, printUsage, printers, slotAssignments, spoolEvents, spools, type UsageStatus } from "./schema.js";
 import type { KeyWrap } from "../crypto/secrets.js";
 
 export type PrinterRow = typeof printers.$inferSelect;
@@ -10,6 +10,9 @@ export type FilamentRow = typeof filaments.$inferSelect;
 export type LocationRow = typeof locations.$inferSelect;
 export type SpoolRow = typeof spools.$inferSelect;
 export type SpoolEventRow = typeof spoolEvents.$inferSelect;
+export type SlotAssignmentRow = typeof slotAssignments.$inferSelect;
+export type PrintJobRow = typeof printJobs.$inferSelect;
+export type PrintUsageRow = typeof printUsage.$inferSelect;
 
 /** A spool with everything the inventory service needs to compute its view. */
 export interface SpoolJoined {
@@ -260,5 +263,142 @@ export class Repo {
         .where(and(eq(spoolEvents.spoolId, spoolId), sql`${spoolEvents.kind} <> 'created'`))
         .get()?.n ?? 0
     );
+  }
+
+  // ---- slot assignments ----
+
+  listActiveAssignments(printerId?: string): SlotAssignmentRow[] {
+    const active = isNull(slotAssignments.endedAt);
+    return this.db.select().from(slotAssignments).where(printerId ? and(active, eq(slotAssignments.printerId, printerId)) : active).orderBy(asc(slotAssignments.id)).all();
+  }
+
+  findActiveAssignmentBySlot(printerId: string, amsId: number | null, slotId: number): SlotAssignmentRow | null {
+    const ams = amsId === null ? isNull(slotAssignments.amsId) : eq(slotAssignments.amsId, amsId);
+    return this.db.select().from(slotAssignments).where(and(isNull(slotAssignments.endedAt), eq(slotAssignments.printerId, printerId), ams, eq(slotAssignments.slotId, slotId))).get() ?? null;
+  }
+
+  findActiveAssignmentOfSpool(spoolId: string): SlotAssignmentRow | null {
+    return this.db.select().from(slotAssignments).where(and(isNull(slotAssignments.endedAt), eq(slotAssignments.spoolId, spoolId))).get() ?? null;
+  }
+
+  insertAssignment(row: Omit<SlotAssignmentRow, "id">): SlotAssignmentRow {
+    return this.db.insert(slotAssignments).values(row).returning().get();
+  }
+
+  endAssignment(id: number, at: number): void {
+    this.db.update(slotAssignments).set({ endedAt: at }).where(eq(slotAssignments.id, id)).run();
+  }
+
+  /** Newest first: where a spool has been. */
+  listAssignmentsOfSpool(spoolId: string): SlotAssignmentRow[] {
+    return this.db.select().from(slotAssignments).where(eq(slotAssignments.spoolId, spoolId)).orderBy(desc(slotAssignments.assignedAt), desc(slotAssignments.id)).all();
+  }
+
+  // ---- print jobs and usage ----
+
+  insertJob(row: PrintJobRow): void {
+    this.db.insert(printJobs).values(row).run();
+  }
+
+  getJob(id: string): PrintJobRow | null {
+    return this.db.select().from(printJobs).where(eq(printJobs.id, id)).get() ?? null;
+  }
+
+  updateJob(id: string, patch: Partial<Omit<PrintJobRow, "id">>): void {
+    this.db.update(printJobs).set(patch).where(eq(printJobs.id, id)).run();
+  }
+
+  /** Updates only while the job still has the expected usage status. Returns whether it did. */
+  updateJobIfUsage(id: string, expected: UsageStatus[], patch: Partial<Omit<PrintJobRow, "id">>): boolean {
+    return this.db.update(printJobs).set(patch).where(and(eq(printJobs.id, id), inArray(printJobs.usageStatus, expected))).run().changes > 0;
+  }
+
+  /** Ends a running job; false when it was not running any more (so only the first caller wins). */
+  closeJob(id: string, patch: Partial<Omit<PrintJobRow, "id">>): boolean {
+    return this.db.update(printJobs).set(patch).where(and(eq(printJobs.id, id), eq(printJobs.state, "running"))).run().changes > 0;
+  }
+
+  findOpenJob(printerId: string): PrintJobRow | null {
+    return this.db.select().from(printJobs).where(and(eq(printJobs.printerId, printerId), eq(printJobs.state, "running"))).orderBy(desc(printJobs.startedAt)).get() ?? null;
+  }
+
+  /** Jobs with a usage row that has no spool (and not skipped): they need a spool linked. */
+  private jobsWhere(printerId?: string, needsSpool?: boolean) {
+    const needs = needsSpool
+      ? sql`${printJobs.usageStatus} <> 'skipped' and exists (select 1 from ${printUsage} where ${printUsage.jobId} = ${printJobs.id} and ${printUsage.spoolId} is null)`
+      : undefined;
+    const p = printerId ? eq(printJobs.printerId, printerId) : undefined;
+    return p && needs ? and(p, needs) : (p ?? needs);
+  }
+
+  /** Unlinked usage rows of one printer slot from jobs that ended after `since`, newest job first. */
+  listUnassignedUsageForSlot(printerId: string, amsId: number | null, slotId: number, since: number): { usage: PrintUsageRow; job: PrintJobRow }[] {
+    const ams = amsId === null ? isNull(printUsage.amsId) : eq(printUsage.amsId, amsId);
+    return this.db
+      .select({ usage: printUsage, job: printJobs })
+      .from(printUsage)
+      .innerJoin(printJobs, eq(printUsage.jobId, printJobs.id))
+      .where(and(eq(printJobs.printerId, printerId), isNull(printUsage.spoolId), ams, eq(printUsage.slotId, slotId), gte(printJobs.endedAt, since), inArray(printJobs.usageStatus, ["booked", "unknown"])))
+      .orderBy(desc(printJobs.startedAt))
+      .all();
+  }
+
+  /** When the last assignment of a slot ended, or null. */
+  lastAssignmentEnd(printerId: string, amsId: number | null, slotId: number): number | null {
+    const ams = amsId === null ? isNull(slotAssignments.amsId) : eq(slotAssignments.amsId, amsId);
+    return this.db.select({ m: sql<number | null>`max(${slotAssignments.endedAt})` }).from(slotAssignments).where(and(eq(slotAssignments.printerId, printerId), ams, eq(slotAssignments.slotId, slotId))).get()?.m ?? null;
+  }
+
+  listJobs(opts: { limit: number; offset: number; printerId?: string; needsSpool?: boolean }): PrintJobRow[] {
+    const where = this.jobsWhere(opts.printerId, opts.needsSpool);
+    return this.db.select().from(printJobs).where(where).orderBy(desc(printJobs.startedAt), desc(printJobs.id)).limit(opts.limit).offset(opts.offset).all();
+  }
+
+  countJobs(printerId?: string, needsSpool?: boolean): number {
+    return this.db.select({ n: count() }).from(printJobs).where(this.jobsWhere(printerId, needsSpool)).get()?.n ?? 0;
+  }
+
+  listJobsByUsageStatus(status: UsageStatus): PrintJobRow[] {
+    return this.db.select().from(printJobs).where(and(eq(printJobs.usageStatus, status), sql`${printJobs.state} <> 'running'`)).orderBy(asc(printJobs.startedAt)).all();
+  }
+
+  findJobByDedupeKey(key: string): PrintJobRow | null {
+    return this.db.select().from(printJobs).where(eq(printJobs.dedupeKey, key)).get() ?? null;
+  }
+
+  /** Jobs of a printer that started within `windowMs` of `startedAt`. */
+  listJobsStartedNear(printerId: string, startedAt: number, windowMs: number): PrintJobRow[] {
+    return this.db
+      .select()
+      .from(printJobs)
+      .where(and(eq(printJobs.printerId, printerId), gte(printJobs.startedAt, startedAt - windowMs), lte(printJobs.startedAt, startedAt + windowMs)))
+      .all();
+  }
+
+  insertUsage(row: Omit<PrintUsageRow, "id">): PrintUsageRow {
+    return this.db.insert(printUsage).values(row).returning().get();
+  }
+
+  /** Drops rows that have no `used` event behind them (booked rows stay). */
+  deleteUnbookedUsage(jobId: string): void {
+    this.db.delete(printUsage).where(and(eq(printUsage.jobId, jobId), eq(printUsage.booked, false))).run();
+  }
+
+  getUsage(id: number): PrintUsageRow | null {
+    return this.db.select().from(printUsage).where(eq(printUsage.id, id)).get() ?? null;
+  }
+
+  updateUsage(id: number, patch: Partial<Omit<PrintUsageRow, "id" | "jobId">>): void {
+    this.db.update(printUsage).set(patch).where(eq(printUsage.id, id)).run();
+  }
+
+  listUsage(jobIds: string[]): PrintUsageRow[] {
+    if (jobIds.length === 0) return [];
+    return this.db.select().from(printUsage).where(inArray(printUsage.jobId, jobIds)).orderBy(asc(printUsage.id)).all();
+  }
+
+  /** Usage rows (newest job first) that book against one spool. */
+  listUsageOfSpool(spoolId: string): PrintUsageRow[] {
+    return this.db.select().from(printUsage).where(eq(printUsage.spoolId, spoolId)).orderBy(desc(printUsage.id)).all();
   }
 }

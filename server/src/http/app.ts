@@ -17,6 +17,8 @@ import type { PrinterSnapshot } from "../printers/runtime.js";
 import { InventoryConflict, InventoryInvalid, InventoryNotFound } from "../inventory/errors.js";
 import { InventoryService } from "../inventory/service.js";
 import { registerInventoryRoutes } from "./inventory-routes.js";
+import { registerUsageRoutes } from "./usage-routes.js";
+import { UsageService } from "../usage/index.js";
 
 export interface AppDeps {
   config: Config;
@@ -28,6 +30,8 @@ export interface AppDeps {
   bambu: BambuService;
   /** Optional so existing callers keep working; built from repo and printers when absent. */
   inventory?: InventoryService;
+  /** Optional: built from the same parts when absent. Not subscribed to printer messages unless `start()` was called. */
+  usage?: UsageService;
 }
 
 const serial = z.string().trim().regex(/^[A-Za-z0-9]{6,32}$/, "Serial number: letters and digits only");
@@ -128,6 +132,7 @@ export function buildApp(deps: AppDeps) {
       lastFailedUnlock = Date.now();
       return reply.code(400).send({ error: "These words do not unlock this installation." });
     }
+    printers.autoConnectAll();
     return { state: keys.state };
   });
 
@@ -135,6 +140,7 @@ export function buildApp(deps: AppDeps) {
     if (keys.state !== "locked") return reply.code(409).send({ error: "Only a locked installation can be reset." });
     z.object({ confirm: z.literal("RESET") }).parse(req.body);
     keys.resetSecrets();
+    printers.autoConnectAll();
     app.log.warn("stored secrets were reset: new key, access codes and Bambu account removed");
     return { state: keys.state };
   });
@@ -231,7 +237,9 @@ export function buildApp(deps: AppDeps) {
     return reply.code(201).send(await bambu.useDevice(req.params.devId, b.host));
   });
 
-  registerInventoryRoutes(app, deps.inventory ?? new InventoryService(deps.repo, printers));
+  const inventory = deps.inventory ?? new InventoryService(deps.repo, printers);
+  registerInventoryRoutes(app, inventory);
+  registerUsageRoutes(app, deps.usage ?? new UsageService(deps.repo, printers, inventory, bambu, { logger: deps.logger }));
 
   app.all("/api/*", async (_req, reply: FastifyReply) => reply.code(404).send({ error: "Not found" }));
 
