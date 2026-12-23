@@ -13,13 +13,32 @@ Self-hosted filament inventory for 3D printing. Filamentry tracks how much filam
 - QR labels per spool, MQTT output and ntfy notifications.
 - One Docker image, data in a single volume, built-in backups.
 
+## What the test build does
+
+- **Bambu Lab account**: sign in with e-mail and password, plus the e-mail code or authenticator code if your account asks for one. You see your printers and recent print history, with filament use per AMS slot. The password is passed to Bambu Lab and never stored.
+- **Follow a printer live** through the Bambu Lab cloud, with no LAN-only or developer mode needed: print state, progress, layers, AMS units with humidity and temperature, and every slot with material, colour, RFID and remaining percentage (RFID spools only).
+- **LAN connection** (optional): MQTT and an FTPS test straight to the printer with its access code. Recent X1 firmware may need LAN-only mode with developer mode for this.
+- **Raw messages**: the last messages from the printer, with serial numbers hidden, to see exactly what it sends.
+
+Bambu Lab's cloud interface is not officially documented. Filamentry identifies itself with its own user agent and does not try to get past browser checks. If sign-in is blocked, you can paste the `token` cookie from your own browser session instead.
+
 ## Run on Unraid (test build)
+
+There is no published image yet. Build it from this repository on any machine with Docker:
+
+```sh
+git clone https://github.com/DaveRutten/Filamentry.git
+cd Filamentry
+docker build -t filamentry:test .
+```
+
+Then run it on the host:
 
 ```sh
 docker run -d --name filamentry -p 8484:8484 \
   -v /mnt/user/appdata/filamentry/data:/data \
   -v /mnt/user/appdata/filamentry-keys:/keys \
-  --user 99:100 filamentry:test
+  --user 99:100 --restart unless-stopped filamentry:test
 ```
 
 Open http://<unraid-ip>:8484. On first start Filamentry creates an encryption key in the keys volume and shows 12 recovery words once. Store them in your password manager.
@@ -42,4 +61,4 @@ Copy `.env.example` to `.env` if you want to change folders or the port. `DATABA
 
 ## License
 
-[AGPL-3.0](LICENSE). The bundled filament catalogue comes from [SpoolmanDB](https://github.com/Donkie/SpoolmanDB) (MIT).
+[AGPL-3.0](LICENSE).
