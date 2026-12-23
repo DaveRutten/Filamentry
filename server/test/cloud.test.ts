@@ -1,6 +1,6 @@
 import { Writable } from "node:stream";
 import { describe, expect, it } from "vitest";
-import { BambuCloud, BotCheckError, CloudError, NeedsLoginError, cleanPastedToken, sanitizeRaw, tokenExpiry } from "../src/bambu/cloud.js";
+import { BambuCloud, BotCheckError, CloudError, NeedsLoginError, cleanPastedToken, sanitizeRaw, slotOf, tokenExpiry } from "../src/bambu/cloud.js";
 import { BambuService } from "../src/bambu/service.js";
 import { PrinterService } from "../src/printers/service.js";
 import { createLogger } from "../src/logger.js";
@@ -299,6 +299,13 @@ describe("tasks mapping and raw view", () => {
     expect(r.tasks[0]).toMatchObject({ title: "Benchy", status: 2, weight: 13.4, costTime: 3600, deviceName: "X1C" });
     expect(r.tasks[0]!.slots[0]).toMatchObject({ amsId: 0, slotId: 1, filamentType: "PLA", weight: 12.1 });
     expect(JSON.stringify(r.raw)).not.toContain("Signature=abcdef");
+  });
+
+  it("reads the slot from the global tray index, as the X1C cloud reports it", () => {
+    expect(slotOf({ ams: 3, amsId: 0, slotId: 0 })).toEqual({ amsId: 0, slotId: 3 });
+    expect(slotOf({ ams: 6 })).toEqual({ amsId: 1, slotId: 2 });
+    expect(slotOf({ ams: 254 })).toEqual({ amsId: null, slotId: 0 });
+    expect(slotOf({ amsId: 1, slotId: 2 })).toEqual({ amsId: 1, slotId: 2 });
   });
 
   it("sanitizeRaw removes secret keys", () => {

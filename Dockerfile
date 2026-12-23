@@ -27,6 +27,7 @@ COPY --from=build /app/package.json package.json
 COPY --from=build /app/server/package.json server/package.json
 COPY --from=build /app/server/dist server/dist
 COPY --from=build /app/server/drizzle server/drizzle
+COPY --from=build /app/server/catalog server/catalog
 COPY --from=build /app/web/dist web/dist
 # Writable for any uid (Unraid runs it as `--user 99:100`), with the sticky bit so one user
 # cannot delete or replace another user's files, such as master.key. Bind mounts keep the host's permissions.

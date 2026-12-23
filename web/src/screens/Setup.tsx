@@ -3,6 +3,7 @@ import { api, ApiError } from "../api";
 import { Icon } from "../components/Icon";
 import { t } from "../i18n";
 import { copyText } from "../clipboard";
+import { LogoLockup } from "../shell/Logo";
 
 export function SetupScreen({ onDone }: { onDone: () => void }) {
   const [words, setWords] = useState<string[] | null>(null);
@@ -39,7 +40,7 @@ export function SetupScreen({ onDone }: { onDone: () => void }) {
   return (
     <div className="fullscreen">
       <div className="card setup-card">
-        <div className="brand"><b>F</b>{t("app.name")}</div>
+        <div className="brand"><LogoLockup size={26} /></div>
         <h1 className="page-title">{t("setup.title")}</h1>
         <p className="lede">{t("setup.lede")}</p>
         {failed ? (
@@ -106,7 +107,7 @@ export function UnlockScreen({ onDone }: { onDone: () => void }) {
   return (
     <div className="fullscreen">
       <form className="card setup-card" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-        <div className="brand"><b>F</b>{t("app.name")}</div>
+        <div className="brand"><LogoLockup size={26} /></div>
         <h1 className="page-title">{t("unlock.title")}</h1>
         <p className="lede">{t("unlock.lede")}</p>
         <label className="field">

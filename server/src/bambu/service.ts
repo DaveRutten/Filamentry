@@ -120,6 +120,7 @@ export class BambuService {
       needsLogin: false,
     });
     this.pending = null;
+    this.printers.autoConnectAll();
     return "ok";
   }
 
@@ -144,6 +145,7 @@ export class BambuService {
       needsLogin: false,
     });
     this.pending = null;
+    this.printers.autoConnectAll();
     return "ok";
   }
 
@@ -170,8 +172,14 @@ export class BambuService {
     return { devices: r.devices.map(({ accessCode: _omit, ...rest }) => rest), raw: r.raw };
   }
 
-  async tasks(deviceId: string | undefined): Promise<{ total: number | null; tasks: CloudTask[]; raw: unknown }> {
-    return this.withSession((region, token) => this.cloud.getTasks(region, token, deviceId));
+  async tasks(deviceId: string | undefined, limit?: number): Promise<{ total: number | null; tasks: CloudTask[]; raw: unknown }> {
+    return this.withSession((region, token) => this.cloud.getTasks(region, token, deviceId, limit));
+  }
+
+  /** True when a Bambu account is linked and usable (no network call). */
+  hasSession(): boolean {
+    const a = this.repo.getBambuAccount();
+    return Boolean(a && a.token && !a.needsLogin);
   }
 
   async useDevice(devId: string, host?: string): Promise<PrinterView> {

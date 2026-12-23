@@ -8,10 +8,12 @@ interface Props {
   children: ReactNode;
   foot?: ReactNode;
   onSubmit?: () => void;
+  /** Wider card for forms with a preview. */
+  wide?: boolean;
 }
 
 /** Scrim + card. Escape and a click on the scrim close it, focus goes back to the opener. */
-export function Dialog({ title, onClose, children, foot, onSubmit }: Props) {
+export function Dialog({ title, onClose, children, foot, onSubmit, wide }: Props) {
   const card = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -36,7 +38,7 @@ export function Dialog({ title, onClose, children, foot, onSubmit }: Props) {
   return (
     <div className="dialog" role="presentation">
       <div className="dialog-scrim" onClick={onClose} />
-      <div className="dialog-card" role="dialog" aria-modal="true" aria-label={title} ref={card}>
+      <div className={`dialog-card${wide ? " wide" : ""}`} role="dialog" aria-modal="true" aria-label={title} ref={card}>
         <Body className="dialog-body" onSubmit={onSubmit ? (e: React.FormEvent) => { e.preventDefault(); onSubmit(); } : undefined}>
           <div className="dialog-head">
             <h3>{title}</h3>
