@@ -10,6 +10,12 @@ export interface Config {
   webDir: string | null;
   /** Extra host names the web interface may be reached on (besides IP addresses and localhost). */
   allowedHosts: string[];
+  /** Reverse proxies (IPs or CIDR ranges) whose X-Forwarded-For and X-Forwarded-Proto headers are believed. */
+  trustedProxies: string[];
+  /** FILAMENTRY_PASSWORD_LOGIN=true: password login stays on whatever the stored setting says (emergency access). */
+  passwordLoginForced: boolean;
+  /** Optional public address (https://filamentry.example.com) used for the OpenID Connect redirect URI. */
+  publicUrl: string | null;
 }
 
 export const VERSION = "0.1.0-dev";
@@ -29,6 +35,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     version: VERSION,
     webDir: env.WEB_DIR ?? null,
     allowedHosts: (env.ALLOWED_HOSTS ?? "").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean),
+    trustedProxies: (env.TRUSTED_PROXIES ?? "").split(",").map((h) => h.trim()).filter(Boolean),
+    passwordLoginForced: (env.FILAMENTRY_PASSWORD_LOGIN ?? "").trim().toLowerCase() === "true",
+    publicUrl: (env.PUBLIC_URL ?? "").trim().replace(/\/+$/, "") || null,
   };
 }
 

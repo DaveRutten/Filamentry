@@ -4,6 +4,10 @@ All notable changes to Filamentry are documented here. The format follows [Keep 
 
 ## [Unreleased]
 
+- Sign-in: one admin user created in the first-start wizard (also once on existing installs), scrypt password hashing, sessions you can list and end, rate limiting without revealing which user names exist.
+- Password sign-in can be Always, Only on my own network, or Off. Trusted reverse proxies are set with `TRUSTED_PROXIES`; `FILAMENTRY_PASSWORD_LOGIN=true` gives emergency access.
+- Optional sign-in with Pocket ID, Authentik, Authelia or Keycloak (OpenID Connect with PKCE). The client secret is stored encrypted and never shown. Link your identity from the profile.
+- Sign-in page with a calm spool animation, user menu in the top bar and a profile page (account, sessions, sign-in). Every API call and the live stream now need a session.
 - Inventory: manufacturers, filaments and spools with a code per spool (F-0001), colours, finish, status, location, purchase details and notes. Several identical spools can be added at once.
 - Add a spool straight from an AMS slot: material, colour, Bambu line, weight and RFID come from the printer. RFID spools in the AMS show which printer and slot they are in.
 - Remaining weight is kept as a history of events (added, weighed, adjusted, emptied). Weigh a spool on a scale and Filamentry subtracts the empty spool weight. A calculation below zero shows 0 and asks you to weigh the spool.

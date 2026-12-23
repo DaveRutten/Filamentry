@@ -17,6 +17,9 @@ import type { PrinterSnapshot } from "../printers/runtime.js";
 import { InventoryConflict, InventoryInvalid, InventoryNotFound } from "../inventory/errors.js";
 import { InventoryService } from "../inventory/service.js";
 import { registerInventoryRoutes } from "./inventory-routes.js";
+import { registerAuthRoutes, sessionCookie } from "./auth-routes.js";
+import { AuthError, AuthService } from "../auth/service.js";
+import { SESSION_COOKIE, readCookie } from "../auth/cookies.js";
 
 export interface AppDeps {
   config: Config;
@@ -28,6 +31,8 @@ export interface AppDeps {
   bambu: BambuService;
   /** Optional so existing callers keep working; built from repo and printers when absent. */
   inventory?: InventoryService;
+  /** Optional so existing callers keep working; built from the repo and keys when absent. */
+  auth?: AuthService;
 }
 
 const serial = z.string().trim().regex(/^[A-Za-z0-9]{6,32}$/, "Serial number: letters and digits only");
@@ -51,11 +56,33 @@ const printerBody = z.object({
 });
 const region = z.enum(["global", "china"]);
 
+/**
+ * Endpoints that work without a session. While no user exists the whole setup flow is open,
+ * because nobody can sign in yet; afterwards only the sign-in endpoints and the two state reads are.
+ */
+function isPublic(method: string, url: string, hasUser: boolean): boolean {
+  if (method === "GET" && (url === "/api/health" || url === "/api/setup/state" || url === "/api/auth/state" || url === "/api/auth/oidc/callback")) return true;
+  if (method === "POST" && (url === "/api/auth/login" || url === "/api/auth/oidc/login" || url === "/api/setup/admin")) return true;
+  return !hasUser && url.startsWith("/api/setup/");
+}
+
 export function buildApp(deps: AppDeps) {
   const { config, keys, printers, bambu } = deps;
   const app = Fastify({ loggerInstance: deps.logger });
+  const auth = deps.auth ?? new AuthService(deps.repo, keys, config, deps.logger);
+  app.decorateRequest("authCtx", null);
+  app.decorateRequest("clientInfo", null as never);
+  auth.sweep();
+  const sweeper = setInterval(() => auth.sweep(), 60 * 60_000);
+  sweeper.unref();
+  app.addHook("onClose", async () => clearInterval(sweeper));
+  if (!auth.hasUser()) deps.logger.warn("No admin user yet: the first visitor on the local network can create it");
 
   app.setErrorHandler((err: unknown, _req, reply) => {
+    if (err instanceof AuthError) {
+      if (err.retryAfter) reply.header("Retry-After", String(err.retryAfter));
+      return reply.code(err.status).send({ error: err.message, code: err.code, retryAfter: err.retryAfter });
+    }
     if (err instanceof ZodError) {
       return reply.code(400).send({ error: err.issues.map((i) => `${i.path.join(".") || "request"}: ${i.message}`).join("; ") });
     }
@@ -99,7 +126,14 @@ export function buildApp(deps: AppDeps) {
     if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && req.headers["x-filamentry"] !== "1") {
       return reply.code(403).send({ error: "Missing X-Filamentry header" });
     }
-    const open = url === "/api/health" || url.startsWith("/api/setup/");
+    req.clientInfo = auth.client(req.socket.remoteAddress, req.headers);
+    const ctx = auth.authenticate(readCookie(req.headers.cookie, SESSION_COOKIE));
+    req.authCtx = ctx;
+    if (ctx?.refreshed) reply.header("Set-Cookie", sessionCookie(readCookie(req.headers.cookie, SESSION_COOKIE)!, req.clientInfo.secure));
+    if (!ctx && !isPublic(req.method, url, auth.hasUser())) {
+      return reply.code(401).send({ error: "Sign in required", code: "unauthenticated" });
+    }
+    const open = url === "/api/health" || url.startsWith("/api/setup/") || url.startsWith("/api/auth/");
     if (!open && keys.state === "locked") {
       return reply.code(423).send({ error: "Secrets are locked. Enter the recovery words to unlock.", code: "locked" });
     }
@@ -188,7 +222,11 @@ export function buildApp(deps: AppDeps) {
     if (keys.state !== "locked") for (const p of printers.list()) send(printers.snapshot(p.id));
     const onChange = (snap: PrinterSnapshot) => send(snap);
     printers.on("change", onChange);
-    const beat = setInterval(() => res.write(": keep-alive\n\n"), 25_000);
+    const sid = req.authCtx?.session.id;
+    const beat = setInterval(() => {
+      if (sid && !auth.sessionValid(sid)) return res.end(); // signed out, revoked or expired
+      res.write(": keep-alive\n\n");
+    }, 25_000);
     req.raw.on("close", () => {
       streams--;
       open.delete(res);
@@ -231,6 +269,7 @@ export function buildApp(deps: AppDeps) {
     return reply.code(201).send(await bambu.useDevice(req.params.devId, b.host));
   });
 
+  registerAuthRoutes(app, auth);
   registerInventoryRoutes(app, deps.inventory ?? new InventoryService(deps.repo, printers));
 
   app.all("/api/*", async (_req, reply: FastifyReply) => reply.code(404).send({ error: "Not found" }));

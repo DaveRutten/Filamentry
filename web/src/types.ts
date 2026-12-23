@@ -45,3 +45,31 @@ export interface CloudTask {
 export interface About {
   version: string; dataDir: string; keyDir: string; database: { scheme: string; file: string }; repository: string; license: string;
 }
+
+// ---- sign-in ----
+export type PasswordMode = "always" | "lan" | "off";
+export interface AuthUser { id: string; username: string; displayName: string; oidcLinked: boolean }
+export interface AuthState {
+  hasUser: boolean;
+  user: AuthUser | null;
+  adminCreatable: boolean;
+  passwordLogin: { mode: PasswordMode; allowed: boolean; reason: "off" | "lan" | null };
+  oidc: { enabled: boolean; label: string };
+  secure: boolean;
+}
+export interface SessionInfo {
+  id: string; createdAt: number; lastSeenAt: number; expiresAt: number; userAgent: string; ip: string;
+  method: "password" | "oidc" | "setup"; current: boolean;
+}
+export interface AuthSettings {
+  passwordMode: PasswordMode;
+  passwordForcedByEnv: boolean;
+  oidc: {
+    configured: boolean; usable: boolean; issuer: string; clientId: string; clientSecretHint: string | null; label: string;
+    linked: boolean; linkedAt: number | null; verifiedAt: number | null;
+  };
+  redirectUri: string;
+  secure: boolean;
+  local: boolean;
+  trustedProxies: number;
+}

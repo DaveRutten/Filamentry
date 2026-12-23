@@ -2,7 +2,7 @@
 
 Self-hosted filament inventory for 3D printing. Filamentry tracks how much filament is left on every spool, using exact per-print usage read from your printers, and imports the spools you buy.
 
-> Status: early development. The current build only tests the connection to your printer and Bambu Lab account. It has no sign-in yet: keep it on your LAN.
+> Status: early development. Sign-in is built in (see below), but this is still a test build: keep it on your LAN or behind an HTTPS reverse proxy.
 
 ## Planned for v1
 
@@ -49,6 +49,45 @@ Open it by IP address. To use a host name (for example behind a reverse proxy), 
 If the key file and the recovery words are both lost, the unlock screen offers a reset: stored access codes and the Bambu Lab account are removed, a new key and new words are made, and everything else stays.
 
 The keys volume must be backed up separately from the data volume, together with the recovery words. Anyone with both can read the stored access codes and tokens; without the key or the words, they cannot be read by anyone, including you.
+
+## Sign-in
+
+Filamentry has one admin user. It is created in the first-start wizard, right after the recovery words: user name, name and a password of at least 10 characters. Installs from before sign-in existed show the same step once on the next visit.
+
+**Who can create the first account.** Until it exists nobody is signed in, so whoever reaches the page first can claim the installation. Filamentry therefore only offers this step to clients on a private network (10.x, 172.16-31.x, 192.168.x, loopback, link-local, fc00::/7), and logs a warning at start while there is no user. On a shared or guest network, create the account right after the first start, before you publish the port anywhere.
+
+**Password sign-in** is set in Profile, Sign-in: *Always*, *Only on my own network* or *Off*. Passwords are hashed with scrypt. Sign-in attempts are limited per address and per user name with growing waits. Sessions are cookies (HttpOnly, SameSite=Lax, Secure when the request came in over https) and last 30 days after your last visit. Profile, Sessions lists them and ends any of them.
+
+**Identity provider (OpenID Connect).** Pocket ID, Authentik, Authelia or Keycloak work. When one is set up, its button is the first choice on the sign-in page and the password sits behind "Sign in with a password".
+
+Pocket ID, step by step:
+
+1. In Pocket ID, add an OIDC client. As callback URL use the redirect URI shown in Filamentry (Profile, Sign-in, Identity provider), for example `https://filamentry.example.com/api/auth/oidc/callback`.
+2. Copy the client ID and secret.
+3. In Filamentry, fill in the issuer URL (your Pocket ID address), client ID and secret, then Save and *Test connection*.
+4. Click *Link Pocket ID* and sign in. Only the identity you link can sign in.
+5. Now *Off* becomes available for password sign-in, if you want it. The client secret is stored encrypted and never shown again.
+
+If the redirect URI shows the wrong address or `http://` behind your proxy, set `TRUSTED_PROXIES` (below) or `PUBLIC_URL`.
+
+**Locked out?** Start the server with `FILAMENTRY_PASSWORD_LOGIN=true`: password sign-in is then on whatever the setting says. Remove it again afterwards.
+
+### Settings
+
+| Variable | Meaning |
+| --- | --- |
+| `TRUSTED_PROXIES` | Comma list of IPs or CIDR ranges of your reverse proxies, e.g. `172.18.0.0/16,10.0.0.2`. Only requests from these may report the real client in `X-Forwarded-For` and the protocol in `X-Forwarded-Proto`. |
+| `FILAMENTRY_PASSWORD_LOGIN` | `true` forces password sign-in on (emergency access). |
+| `PUBLIC_URL` | Optional public address, used for the OpenID redirect URI. |
+| `ALLOWED_HOSTS` | Host names the interface may be reached on (see above). |
+
+### Behind a reverse proxy
+
+- Pass the `Host` header on, add the name to `ALLOWED_HOSTS`, and send `X-Forwarded-For` and `X-Forwarded-Proto`.
+- Put the proxy's address in `TRUSTED_PROXIES`. Without it, "Only on my own network" cannot tell your visitors from the proxy: a request that carries forwarding headers from an unlisted address is treated as *not* local, so you are locked out of password sign-in rather than letting the internet in.
+- Terminate HTTPS at the proxy. The cookie is marked Secure when the proxy reports https.
+- Server-sent events (`/api/events`) need response buffering off (`proxy_buffering off` in nginx).
+- A sign-in banner about missing HTTPS shows while password sign-in is *Always* and the connection is plain http.
 
 ## Development
 
