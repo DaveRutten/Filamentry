@@ -10,6 +10,9 @@ All notable changes to Filamentry are documented here. The format follows [Keep 
 - Notifications: prints finished, failed or waiting for a spool; spools running low; an unknown spool in an AMS slot; imports waiting; a printer going offline and coming back. Turn each kind on or off and set the "running low" weight under Profile › Notifications.
 - Settings moved under the profile: Appearance (theme, grain, gradient, start page, currency), Notifications, Connections (Bambu account), Labels and About. Your preferences are stored on the server, so every device shows the same.
 - The printer page shows firmware versions with readable names: printer, AMS units, toolhead, motion controller and main board.
+- Printer page and Overview in the workshop style: every filled AMS slot shows its spool drawn with brand ring, name, weight left, meter and code, with "Active", "Running low" and "Unknown spool" badges. A tray Filamentry does not know is named by its colour ("White · PETG · No RFID").
+- When the printer is idle you see the last print: title, filament used, duration, layers and what each slot used.
+- The printer page puts the print status next to the printer's details (model, firmware, connection, serial shown masked), then the filament in the printer, the AMS units with humidity in percent and temperature, and the firmware list.
 
 - Forgot your password? Type the 12 recovery words on the sign-in page to set a new one; it also tells you your user name and signs out every session.
 - Creating the account, signing in and resetting the password now offer the password to the browser's password manager.
