@@ -277,8 +277,9 @@ export class BambuCloud {
 
   /**
    * Two-step login with an authenticator code.
-   * 1. The API host (`/v1/user-service/user/tfa/login`, seen in the Bambu Handy app; body is to verify).
-   * 2. The website (`/api/sign-in/tfa`) with its CSRF cookie `bbl_csrf_token` echoed in `x-bbl-csrf-token`.
+   * 1. The API host (`/v1/user-service/user/tfa/login`, body {tfaKey, tfaCode}). Confirmed working 2026-12-23
+   *    on a global account with an authenticator app; returns the token without any browser check.
+   * 2. Fallback: the website (`/api/sign-in/tfa`) with its CSRF cookie `bbl_csrf_token` echoed in `x-bbl-csrf-token`.
    * A browser check (Cloudflare) on the website ends the attempt; Filamentry does not try to get past it.
    */
   async loginTfa(region: Region, tfaKey: string, tfaCode: string): Promise<Extract<LoginResult, { status: "ok" }>> {
