@@ -259,7 +259,7 @@ function FirmwareList({ rows }: { rows: FwRow[] }) {
               <dt>{fwLabel(r)}</dt>
               <dd>
                 <span className="num">{r.version ?? "–"}</span>
-                {r.hardware ? <span className="fw-hw" title={t("printers.fw.hardware")}>{r.hardware}</span> : null}
+                {r.hardware ? <span className="fw-hw" title={t("printers.fw.hardware")}>{r.hardware}</span> : <span className="fw-hw is-empty" aria-hidden="true" />}
               </dd>
             </div>
           ))}

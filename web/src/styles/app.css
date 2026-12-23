@@ -55,7 +55,8 @@ dl.kv dd { margin: 0; overflow-wrap: anywhere; }
 .fw-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); min-width: 0; font-size: var(--text-sm); }
 .fw-row dt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 .fw-row dd { display: inline-flex; align-items: baseline; gap: 6px; margin: 0; white-space: nowrap; }
-.fw-hw { font-family: var(--font-mono); font-size: 10.5px; padding: 1px 5px; border-radius: 4px; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+.fw-hw { box-sizing: border-box; min-width: 7ch; text-align: center; font-family: var(--font-mono); font-size: 10.5px; padding: 1px 5px; border-radius: 4px; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+.fw-hw.is-empty { visibility: hidden; }
 
 /* AMS */
 .ams { display: grid; gap: var(--space-4); }
