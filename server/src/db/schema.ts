@@ -1,4 +1,5 @@
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
+import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 /** Small key/value table: key check value, recovery acknowledgement. */
 export const meta = sqliteTable("meta", {
@@ -38,3 +39,117 @@ export const bambuAccount = sqliteTable("bambu_account", {
   expiresAt: integer("expires_at"),
   needsLogin: integer("needs_login", { mode: "boolean" }).notNull().default(false),
 });
+
+// ---- inventory ----
+
+export const manufacturers = sqliteTable(
+  "manufacturers",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    name: text("name").notNull(),
+    /** Empty spool weight in grams, used when a filament has no own value. */
+    emptySpoolWeight: real("empty_spool_weight"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [uniqueIndex("manufacturers_name_nocase").on(sql`lower(${t.name})`)],
+);
+
+export const FINISHES = ["glossy", "matte", "silk", "carbon", "translucent", "other"] as const;
+export type Finish = (typeof FINISHES)[number];
+
+export const filaments = sqliteTable("filaments", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  manufacturerId: integer("manufacturer_id")
+    .notNull()
+    .references(() => manufacturers.id),
+  /** Product line, e.g. "PLA Basic". */
+  line: text("line").notNull().default(""),
+  material: text("material").notNull(),
+  colorName: text("color_name").notNull(),
+  /** JSON array of 1..4 "#RRGGBB" strings; two or more mean dual colour or gradient. */
+  colors: text("colors", { mode: "json" }).$type<string[]>().notNull(),
+  finish: text("finish", { enum: FINISHES }),
+  diameter: real("diameter").notNull().default(1.75),
+  /** g/cm³ */
+  density: real("density"),
+  /** Net filament weight in grams. */
+  netWeight: real("net_weight").notNull().default(1000),
+  /** Empty spool in grams; null falls back to the manufacturer, then to a default. */
+  spoolWeight: real("spool_weight"),
+  /** Bambu `tray_info_idx`, e.g. "GFG02". */
+  bambuIdx: text("bambu_idx"),
+  createdAt: integer("created_at").notNull(),
+});
+
+export const LOCATION_KINDS = ["shelf", "drybox", "other"] as const;
+export type LocationKind = (typeof LOCATION_KINDS)[number];
+
+export const locations = sqliteTable(
+  "locations",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    name: text("name").notNull(),
+    kind: text("kind", { enum: LOCATION_KINDS }).notNull().default("shelf"),
+    sort: integer("sort").notNull().default(0),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [uniqueIndex("locations_name_nocase").on(sql`lower(${t.name})`)],
+);
+
+export const SPOOL_STATUSES = ["sealed", "open", "empty", "archived"] as const;
+export type SpoolStatus = (typeof SPOOL_STATUSES)[number];
+
+export const spools = sqliteTable(
+  "spools",
+  {
+    id: text("id").primaryKey(),
+    /** "F-0001": increasing, never reused. The counter lives in `meta`. */
+    code: text("code").notNull().unique(),
+    filamentId: integer("filament_id")
+      .notNull()
+      .references(() => filaments.id),
+    /** Net grams at registration. Never edited to change the remaining weight: use events. */
+    initialWeight: real("initial_weight").notNull(),
+    status: text("status", { enum: SPOOL_STATUSES }).notNull(),
+    locationId: integer("location_id").references(() => locations.id, { onDelete: "set null" }),
+    /** Bambu `tray_uuid`. */
+    rfidUuid: text("rfid_uuid"),
+    tagUid: text("tag_uid"),
+    purchaseDate: text("purchase_date"),
+    priceCents: integer("price_cents"),
+    currency: text("currency").notNull().default("EUR"),
+    shop: text("shop"),
+    orderNo: text("order_no"),
+    openedAt: integer("opened_at"),
+    driedAt: integer("dried_at"),
+    notes: text("notes"),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+    emptiedAt: integer("emptied_at"),
+  },
+  (t) => [uniqueIndex("spools_rfid_uuid").on(t.rfidUuid), index("spools_filament").on(t.filamentId), index("spools_location").on(t.locationId)],
+);
+
+export const EVENT_KINDS = ["created", "weighed", "adjusted", "used", "emptied", "restored", "moved", "opened", "dried"] as const;
+export type EventKind = (typeof EVENT_KINDS)[number];
+export const EVENT_SOURCES = ["manual", "import", "printer"] as const;
+export type EventSource = (typeof EVENT_SOURCES)[number];
+
+export const spoolEvents = sqliteTable(
+  "spool_events",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    spoolId: text("spool_id")
+      .notNull()
+      .references(() => spools.id, { onDelete: "cascade" }),
+    at: integer("at").notNull(),
+    kind: text("kind", { enum: EVENT_KINDS }).notNull(),
+    /** Grams added to the remaining weight (negative = used). 0 for events that do not change the weight. */
+    deltaGrams: real("delta_grams").notNull().default(0),
+    /** Gross scale reading, only for `weighed`. */
+    grossMeasured: real("gross_measured"),
+    note: text("note"),
+    source: text("source", { enum: EVENT_SOURCES }).notNull().default("manual"),
+  },
+  (t) => [index("spool_events_spool").on(t.spoolId, t.at)],
+);

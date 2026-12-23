@@ -14,6 +14,9 @@ import { ftpsTest } from "../printers/ftps.js";
 import { hostAllowed, hostName, printerHostProblem } from "./hosts.js";
 import { PrinterConfigError, PrinterNotFound, PrinterService } from "../printers/service.js";
 import type { PrinterSnapshot } from "../printers/runtime.js";
+import { InventoryConflict, InventoryInvalid, InventoryNotFound } from "../inventory/errors.js";
+import { InventoryService } from "../inventory/service.js";
+import { registerInventoryRoutes } from "./inventory-routes.js";
 
 export interface AppDeps {
   config: Config;
@@ -23,6 +26,8 @@ export interface AppDeps {
   db: Pick<DbHandle, "scheme" | "file">;
   printers: PrinterService;
   bambu: BambuService;
+  /** Optional so existing callers keep working; built from repo and printers when absent. */
+  inventory?: InventoryService;
 }
 
 const serial = z.string().trim().regex(/^[A-Za-z0-9]{6,32}$/, "Serial number: letters and digits only");
@@ -58,6 +63,9 @@ export function buildApp(deps: AppDeps) {
     if (err instanceof CloudError) return reply.code(502).send({ error: err.message, code: (err as { code?: string }).code, status: err.status, excerpt: err.excerpt });
     if (err instanceof PrinterNotFound) return reply.code(404).send({ error: err.message });
     if (err instanceof PrinterConfigError) return reply.code(400).send({ error: err.message });
+    if (err instanceof InventoryNotFound) return reply.code(404).send({ error: err.message });
+    if (err instanceof InventoryConflict) return reply.code(409).send({ error: err.message, code: err.code });
+    if (err instanceof InventoryInvalid) return reply.code(400).send({ error: err.message });
     const e = err as { statusCode?: number; message?: string };
     if (e.statusCode && e.statusCode < 500) return reply.code(e.statusCode).send({ error: e.message });
     app.log.error({ err: { message: e.message } }, "unhandled error");
@@ -222,6 +230,8 @@ export function buildApp(deps: AppDeps) {
     const b = z.object({ host: host.optional() }).parse(req.body ?? {});
     return reply.code(201).send(await bambu.useDevice(req.params.devId, b.host));
   });
+
+  registerInventoryRoutes(app, deps.inventory ?? new InventoryService(deps.repo, printers));
 
   app.all("/api/*", async (_req, reply: FastifyReply) => reply.code(404).send({ error: "Not found" }));
 
