@@ -1,0 +1,17 @@
+# Local smoke test: docker compose -f docker-compose.test.yml up --build
+services:
+  filamentry:
+    build: .
+    image: filamentry:test
+    ports:
+      - "8484:8484"
+    environment:
+      TZ: Europe/Amsterdam
+      LOG_LEVEL: info
+    volumes:
+      - filamentry-data:/data
+      - filamentry-keys:/keys
+
+volumes:
+  filamentry-data:
+  filamentry-keys:
