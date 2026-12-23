@@ -32,11 +32,17 @@ export function PlaceLine({ spool }: { spool: Spool }) {
   );
 }
 
-export function SpoolCard({ spool, onOpen }: { spool: Spool; onOpen: () => void }) {
+/** The tick box of select mode. */
+export function Pick({ code }: { code: string }) {
+  return <span className="pick" aria-hidden title={code}><Icon name="check" /></span>;
+}
+
+export function SpoolCard({ spool, onOpen, picking, picked }: { spool: Spool; onOpen: () => void; picking?: boolean; picked?: boolean }) {
   const f = spool.filament;
   const low = spool.status !== "empty" && spool.percent < 15;
   return (
-    <button type="button" className={`card is-lift spool-card${spool.status === "empty" || spool.status === "archived" ? " is-dim" : ""}`} onClick={onOpen}>
+    <button type="button" className={`card is-lift spool-card${spool.status === "empty" || spool.status === "archived" ? " is-dim" : ""}${picking ? " is-picking" : ""}${picked ? " is-picked" : ""}`} aria-pressed={picking ? picked : undefined} onClick={onOpen}>
+      {picking ? <Pick code={spool.code} /> : null}
       <span className="spool-card-top">
         <span className="code">{spool.code}</span>
         <StatusChip status={spool.status} />

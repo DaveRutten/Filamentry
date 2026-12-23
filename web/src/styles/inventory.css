@@ -160,3 +160,37 @@
 .loc-add .field { flex: 1 1 140px; }
 
 .tare-est { margin-left: 6px; cursor: help; }
+
+/* ---------- select mode ---------- */
+.select-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: 8px 12px; border-radius: var(--radius-md); background: var(--accent-tint); box-shadow: inset 2px 0 0 var(--accent); }
+.select-bar .count { font-weight: 600; margin-right: auto; }
+.spool-card { position: relative; }
+.pick { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--line-strong); background: var(--surface); color: transparent; }
+.pick svg { width: 14px; height: 14px; }
+.spool-card.is-picked { box-shadow: 0 0 0 2px var(--accent); }
+.spool-card.is-picked .pick, tr.is-picked .pick { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.spool-card.is-picking .spool-card-top { padding-right: 30px; }
+.inv-table .pick { position: static; }
+.inv-table tr.is-picked { background: var(--accent-tint); }
+
+/* ---------- labels ---------- */
+.label-controls { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3) var(--space-5); }
+.label-controls .field { min-width: 240px; }
+.label-controls .check-row { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--control-h); }
+.label-stage { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-4); max-height: 46vh; overflow: auto; border-radius: var(--radius-md); background: var(--surface-2); }
+.label-preview { box-sizing: border-box; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.18); line-height: 0; }
+.label-preview svg { display: block; width: 100%; height: auto; }
+.label-url { word-break: break-all; }
+.label-facts { margin: 0; }
+
+/* print layer: only the labels, one per page, the exact size of the label */
+#label-print { display: none; }
+@media print {
+  body.is-printing-labels > *:not(#label-print) { display: none !important; }
+  body.is-printing-labels { background: #fff !important; margin: 0 !important; padding: 0 !important; }
+  body.is-printing-labels::before { display: none !important; }
+  body.is-printing-labels #label-print { display: block; }
+  #label-print .label-sheet { break-after: page; overflow: hidden; background: #fff; }
+  #label-print .label-sheet:last-child { break-after: auto; }
+  #label-print svg { display: block; width: 100%; height: 100%; }
+}

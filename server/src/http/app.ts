@@ -19,6 +19,7 @@ import { InventoryService } from "../inventory/service.js";
 import { registerInventoryRoutes } from "./inventory-routes.js";
 import { registerUsageRoutes } from "./usage-routes.js";
 import { UsageService } from "../usage/index.js";
+import { registerSettingsRoutes } from "./settings-routes.js";
 
 export interface AppDeps {
   config: Config;
@@ -240,6 +241,7 @@ export function buildApp(deps: AppDeps) {
   const inventory = deps.inventory ?? new InventoryService(deps.repo, printers);
   registerInventoryRoutes(app, inventory);
   registerUsageRoutes(app, deps.usage ?? new UsageService(deps.repo, printers, inventory, bambu, { logger: deps.logger }));
+  registerSettingsRoutes(app, deps.repo);
 
   app.all("/api/*", async (_req, reply: FastifyReply) => reply.code(404).send({ error: "Not found" }));
 
