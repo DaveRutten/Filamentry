@@ -5,6 +5,7 @@ import "./styles/tokens.css";
 import "./styles/components.css";
 import "./styles/app.css";
 import "./styles/inventory.css";
+import "./styles/imports.css";
 import { App } from "./App";
 import { locale } from "./i18n";
 

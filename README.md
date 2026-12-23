@@ -16,6 +16,8 @@ Self-hosted filament inventory for 3D printing. Filamentry tracks how much filam
 ## What the test build does
 
 - **Inventory**: add spools by hand or from an AMS slot, see what is left, weigh or adjust them, and keep track of where each one is stored.
+- **Filament catalogue**: search brand, line and colour (about 10,500 filaments) to fill in a new filament, and refresh the catalogue from its source.
+- **Import**: paste order lines, upload a CSV file or read a Spoolman. Every line waits in an inbox where you check the match, quantity, price and location; only the lines you confirm become spools.
 - **Bambu Lab account**: sign in with e-mail and password, plus the e-mail code or authenticator code if your account asks for one. You see your printers and recent print history, with filament use per AMS slot. The password is passed to Bambu Lab and never stored.
 - **Follow a printer live** through the Bambu Lab cloud, with no LAN-only or developer mode needed: print state, progress, layers, AMS units with humidity and temperature, and every slot with material, colour, RFID and remaining percentage (RFID spools only).
 - **LAN connection** (optional): MQTT and an FTPS test straight to the printer with its access code. Recent X1 firmware may need LAN-only mode with developer mode for this.
@@ -63,6 +65,10 @@ npm run build
 ```
 
 Copy `.env.example` to `.env` if you want to change folders or the port. `DATABASE_URL` only accepts `sqlite:` for now.
+
+## Third-party data
+
+The filament catalogue is derived from [SpoolmanDB](https://github.com/Donkie/SpoolmanDB) by Donkie, MIT licensed (Copyright (c) 2024 Donkie). The licence text is kept in `server/catalog/spoolmandb/LICENSE`; the snapshot date and source are in `meta.json` next to it. Rebuild it with `npx tsx scripts/build-catalog.ts` in `server`.
 
 ## License
 

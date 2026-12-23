@@ -5,15 +5,17 @@ import { ToastProvider } from "./components/Toast";
 import { t, type Key } from "./i18n";
 import { AboutScreen } from "./screens/About";
 import { BambuScreen } from "./screens/Bambu";
+import { ImportScreen } from "./screens/Import";
 import { InventoryScreen } from "./screens/Inventory";
 import { PrintersScreen } from "./screens/Printers";
 import { SetupScreen, UnlockScreen } from "./screens/Setup";
 import { useAccount, usePrinters } from "./store";
 import type { ConnStatus, SetupState } from "./types";
 
-type Route = "inventory" | "printers" | "bambu" | "about";
+type Route = "inventory" | "import" | "printers" | "bambu" | "about";
 const ROUTES: { id: Route; label: Key; icon: IconName }[] = [
   { id: "inventory", label: "nav.inventory", icon: "box" },
+  { id: "import", label: "nav.import", icon: "inbox" },
   { id: "printers", label: "nav.printers", icon: "printer" },
   { id: "bambu", label: "nav.bambu", icon: "cloud" },
   { id: "about", label: "nav.about", icon: "info" },
@@ -21,7 +23,7 @@ const ROUTES: { id: Route; label: Key; icon: IconName }[] = [
 
 function routeFromHash(): Route {
   const h = location.hash.replace(/^#\/?/, "");
-  return h === "printers" || h === "bambu" || h === "about" ? h : "inventory";
+  return h === "import" || h === "printers" || h === "bambu" || h === "about" ? h : "inventory";
 }
 
 function useTheme() {
@@ -124,6 +126,7 @@ function Shell() {
         </div>
         <div className="screen">
           {route === "inventory" ? <InventoryScreen /> : null}
+          {route === "import" ? <ImportScreen /> : null}
           {route === "printers" ? <PrintersScreen printers={printers} loaded={loaded} error={error} reload={reload} /> : null}
           {route === "bambu" ? <BambuScreen account={account} setAccount={setAccount} reloadPrinters={reload} /> : null}
           {route === "about" ? <AboutScreen /> : null}

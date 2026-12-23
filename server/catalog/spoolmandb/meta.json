@@ -1,0 +1,10 @@
+{
+  "source": "https://donkie.github.io/SpoolmanDB/filaments.json",
+  "materialsSource": "https://donkie.github.io/SpoolmanDB/materials.json",
+  "fetchedAt": "2026-12-23T16:52:06.358Z",
+  "entries": 10502,
+  "manufacturers": 92,
+  "license": "MIT",
+  "copyright": "Copyright (c) 2024 Donkie",
+  "derivation": "Compact form of SpoolmanDB filaments.json: manufacturer, name (colour), material, hex colours, density, weight, spool_weight, diameter and finish. The product line is not in SpoolmanDB; it is derived for Bambu Lab from the colour name (best effort). Built by server/scripts/build-catalog.ts."
+}

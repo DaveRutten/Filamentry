@@ -153,3 +153,54 @@ export const spoolEvents = sqliteTable(
   },
   (t) => [index("spool_events_spool").on(t.spoolId, t.at)],
 );
+
+// ---- import inbox ----
+
+export const IMPORT_KINDS = ["csv", "spoolman", "text"] as const;
+export type ImportKind = (typeof IMPORT_KINDS)[number];
+export const IMPORT_STATUSES = ["open", "done", "discarded"] as const;
+export type ImportStatus = (typeof IMPORT_STATUSES)[number];
+
+/** One import: a batch of draft lines waiting for review. Nothing here is a spool yet. */
+export const imports = sqliteTable("imports", {
+  id: text("id").primaryKey(),
+  kind: text("kind", { enum: IMPORT_KINDS }).notNull(),
+  /** File name, Spoolman host or empty. Never a name or address from an invoice. */
+  label: text("label").notNull().default(""),
+  status: text("status", { enum: IMPORT_STATUSES }).notNull(),
+  /** Lines of pasted text that were left out (totals, shipping, contact details). */
+  ignored: integer("ignored").notNull().default(0),
+  note: text("note"),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+});
+
+export const LINE_STATUSES = ["draft", "confirmed", "discarded"] as const;
+export type LineStatus = (typeof LINE_STATUSES)[number];
+export const CONFIDENCES = ["sure", "check"] as const;
+
+export const importLines = sqliteTable(
+  "import_lines",
+  {
+    id: text("id").primaryKey(),
+    importId: text("import_id")
+      .notNull()
+      .references(() => imports.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    status: text("status", { enum: LINE_STATUSES }).notNull(),
+    confidence: text("confidence", { enum: CONFIDENCES }).notNull(),
+    /** The source text of the line, kept so unrecognised lines can be filled in by hand. */
+    raw: text("raw").notNull().default(""),
+    data: text("data", { mode: "json" }).$type<import("../imports/types.js").ImportLineData>().notNull(),
+    /** Why the line needs a look, from parsing. */
+    issues: text("issues", { mode: "json" }).$type<string[]>().notNull(),
+    /** Chosen existing filament; null means a new filament made from `data`. */
+    matchFilamentId: integer("match_filament_id").references(() => filaments.id, { onDelete: "set null" }),
+    locationId: integer("location_id").references(() => locations.id, { onDelete: "set null" }),
+    /** Spools made when the line was confirmed. */
+    spoolIds: text("spool_ids", { mode: "json" }).$type<string[]>().notNull(),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [index("import_lines_import").on(t.importId, t.position)],
+);
