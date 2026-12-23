@@ -221,7 +221,7 @@ function AddSlotDialog({ busy, onClose, onSave }: { busy: boolean; onClose: () =
         <div className="form-grid">
           <div className="field"><span>{t("prints.unit")}</span>
             <Select value={unit} onChange={(e) => setUnit(e.target.value)} aria-label={t("prints.unit")}>
-              {[0, 1, 2, 3].map((n) => <option key={n} value={String(n)}>{t("printers.ams.unit", { n: n + 1 })}</option>)}
+              {[0, 1, 2, 3].map((n) => <option key={n} value={String(n)}>{t("printers.ams.unit", { n: String.fromCharCode(65 + n) })}</option>)}
               <option value="ext">{t("printers.ams.external")}</option>
             </Select>
           </div>

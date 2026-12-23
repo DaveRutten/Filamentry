@@ -199,7 +199,7 @@ function PrintBlock({ s }: { s: Summary }) {
   const tray =
     s.trayNowKind === "none" ? t("printers.print.trayNone")
     : s.trayNowKind === "external" ? t("printers.print.trayExternal")
-    : s.trayNowKind === "ams" ? t("printers.print.trayAms", { ams: (s.trayNowAms ?? 0) + 1, slot: (s.trayNowSlot ?? 0) + 1 })
+    : s.trayNowKind === "ams" ? t("printers.print.trayAms", { ams: String.fromCharCode(65 + (s.trayNowAms ?? 0)), slot: (s.trayNowSlot ?? 0) + 1 })
     : "–";
   const failed = s.failReason && s.failReason !== "0";
   return (

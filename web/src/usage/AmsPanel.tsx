@@ -21,17 +21,22 @@ interface TileProps {
   onTakeOut: (s: SlotView) => void;
 }
 
+/** AMS units are A..D, the same letters as "AMS A3" elsewhere in the app; other ids (AMS HT) keep their number. */
+const unitLetter = (id: number) => (id >= 0 && id <= 3 ? String.fromCharCode(65 + id) : `#${id}`);
+
 function SlotTile({ tray, label, active, slot, onPick, onTakeOut }: TileProps) {
   const spool = slot?.spool ?? null;
-  const unknown = !tray.empty && !spool;
-  const cls = `slot-tile${active ? " is-active" : ""}${tray.empty ? " is-empty" : ""}${unknown && slot ? " is-unknown" : ""}`;
+  // An empty external holder still reports a colour but no material: treat it as empty, like the server does.
+  const empty = slot ? slot.empty : tray.empty || !tray.trayType;
+  const unknown = !empty && !spool;
+  const cls = `slot-tile${active ? " is-active" : ""}${empty ? " is-empty" : ""}${unknown && slot ? " is-unknown" : ""}`;
   return (
     <div className={cls}>
       <div className="slot-top">
         <span className="eyebrow">{label}</span>
         {active ? <span className="chip live"><span className="dot" />{t("printers.print.activeTray")}</span> : null}
       </div>
-      {tray.empty ? <span className="muted small">{t("printers.ams.empty")}</span> : spool ? (
+      {empty ? <span className="muted small">{t("printers.ams.empty")}</span> : spool ? (
         <>
           <div className="slot-main">
             <SpoolArt colors={spool.colors} finish={artFinish(spool.finish, spool.material)} fill={spool.percent / 100} size={44} label="" />
@@ -96,16 +101,16 @@ export function AmsPanel({ printerId, s, stamp }: { printerId: string; s: Summar
 
   return (
     <div className="ams">
-      {unknown > 0 ? <div className="notice"><Icon name="info" /><span>{t("slots.unknownCount", { n: unknown })}</span></div> : null}
+      {unknown > 0 ? <div className="notice"><Icon name="info" /><span>{unknown === 1 ? t("slots.unknownOne") : t("slots.unknownCount", { n: unknown })}</span></div> : null}
       {s.ams.map((u) => (
         <div key={u.id} className="ams-unit">
           <div className="ams-head">
-            <h3 className="eyebrow">{t("printers.ams.unit", { n: u.id + 1 })}</h3>
+            <h3 className="eyebrow">{t("printers.ams.unit", { n: unitLetter(u.id) })}</h3>
             <span className="small muted">{t("printers.ams.humidity")} <span className="num">{fmtNumber(u.humidity, { maximumFractionDigits: 0 })}</span> · {t("printers.ams.temp")} <span className="num">{fmtNumber(u.temp)}</span> °C</span>
           </div>
           <div className="trays">
             {u.trays.map((tr) => (
-              <SlotTile key={tr.id} tray={tr} label={`${u.id + 1}.${tr.id + 1}`} slot={find(u.id, tr.id)} onPick={setPicking} onTakeOut={(x) => void takeOut(x)}
+              <SlotTile key={tr.id} tray={tr} label={`${unitLetter(u.id)}${tr.id + 1}`} slot={find(u.id, tr.id)} onPick={setPicking} onTakeOut={(x) => void takeOut(x)}
                 active={s.trayNowKind === "ams" && s.trayNowAms === u.id && s.trayNowSlot === tr.id} />
             ))}
           </div>
