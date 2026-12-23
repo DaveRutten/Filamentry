@@ -513,6 +513,10 @@ export class Repo {
     return this.db.delete(sessions).where(and(eq(sessions.userId, userId), eq(sessions.id, id))).run().changes > 0;
   }
 
+  deleteSessionsOfUser(userId: string): number {
+    return this.db.delete(sessions).where(eq(sessions.userId, userId)).run().changes;
+  }
+
   deleteOtherSessions(userId: string, keepId: string): number {
     return this.db.delete(sessions).where(and(eq(sessions.userId, userId), ne(sessions.id, keepId))).run().changes;
   }

@@ -694,5 +694,19 @@
   "profile.oidc.removed": "Provider removed",
   "profile.oidc.linkedOk": "Linked. You can sign in with your identity provider now.",
   "profile.oidc.locked": "Unlock the secrets first (recovery words).",
-  "profile.oidc.setupFirst": "Save the provider before you test or link it."
+  "profile.oidc.setupFirst": "Save the provider before you test or link it.",
+  "login.forgot": "Forgot your password?",
+  "reset.title": "Reset your password",
+  "reset.intro": "Type the 12 recovery words you saved when you set up Filamentry. They prove this installation is yours, and they also tell you your user name.",
+  "reset.words": "Recovery words",
+  "reset.count": "{n} of 12 words, in order",
+  "reset.password": "New password",
+  "reset.repeat": "Repeat new password",
+  "reset.submit": "Set new password",
+  "reset.busy": "Checking the words",
+  "reset.back": "Back to sign in",
+  "reset.done": "Password changed. Your user name is {name}. Every session was signed out; sign in with the new password.",
+  "reset.wrong": "These are not the recovery words of this installation.",
+  "inv.add.searchCatalogFor": "Search the catalogue for “{q}”",
+  "inv.add.searchCatalog": "Not here? Search the catalogue"
 }

@@ -683,5 +683,19 @@
   "profile.oidc.removed": "Provider verwijderd",
   "profile.oidc.linkedOk": "Gekoppeld. Je kunt nu inloggen met je identiteitsprovider.",
   "profile.oidc.locked": "Ontgrendel eerst de geheimen (herstelwoorden).",
-  "profile.oidc.setupFirst": "Sla de provider eerst op voordat je hem test of koppelt."
+  "profile.oidc.setupFirst": "Sla de provider eerst op voordat je hem test of koppelt.",
+  "login.forgot": "Wachtwoord vergeten?",
+  "reset.title": "Nieuw wachtwoord instellen",
+  "reset.intro": "Typ de 12 herstelwoorden die je bij de installatie van Filamentry hebt bewaard. Daarmee laat je zien dat deze installatie van jou is, en je krijgt ook je gebruikersnaam terug.",
+  "reset.words": "Herstelwoorden",
+  "reset.count": "{n} van 12 woorden, op volgorde",
+  "reset.password": "Nieuw wachtwoord",
+  "reset.repeat": "Herhaal nieuw wachtwoord",
+  "reset.submit": "Nieuw wachtwoord instellen",
+  "reset.busy": "Woorden controleren",
+  "reset.back": "Terug naar inloggen",
+  "reset.done": "Wachtwoord gewijzigd. Je gebruikersnaam is {name}. Alle sessies zijn uitgelogd; log in met het nieuwe wachtwoord.",
+  "reset.wrong": "Dit zijn niet de herstelwoorden van deze installatie.",
+  "inv.add.searchCatalogFor": "Zoek “{q}” in de catalogus",
+  "inv.add.searchCatalog": "Staat hij er niet bij? Zoek in de catalogus"
 }

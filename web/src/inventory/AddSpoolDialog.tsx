@@ -63,6 +63,7 @@ export function AddSpoolDialog({ locations, onClose, onSaved, onOpenSpool, candi
   const [filaments, setFilaments] = useState<Filament[] | null>(null);
   const [manufacturers, setManufacturers] = useState<Manufacturer[]>([]);
   const [mode, setMode] = useState<"existing" | "new">("new");
+  const [catalogQuery, setCatalogQuery] = useState("");
   const [search, setSearch] = useState("");
   const [f, setF] = useState<Form>(EMPTY);
   const [prefill, setPrefill] = useState<string | null>(null);
@@ -228,11 +229,12 @@ export function AddSpoolDialog({ locations, onClose, onSaved, onOpenSpool, candi
             ) : null}
 
             {mode === "existing" && filaments ? (
-              <FilamentPicker filaments={filaments} search={search} setSearch={setSearch} value={f.existingId} onPick={(id) => set("existingId", id)} />
+              <FilamentPicker filaments={filaments} search={search} setSearch={setSearch} value={f.existingId} onPick={(id) => set("existingId", id)}
+                onCatalog={() => { setCatalogQuery(search.trim()); setMode("new"); }} />
             ) : (
               <>
                 <div className="field"><span>{t("cat.search")}</span>
-                  <CatalogSearch onPick={useEntry} />
+                  <CatalogSearch onPick={useEntry} initial={catalogQuery} autoFocus={catalogQuery !== ""} />
                   {fromCatalog ? (
                     <span className="small muted">{t("cat.filled", { name: fromCatalog })}{parseNumber(f.density) !== null ? ` · ${t("cat.density", { d: f.density })}` : ""}</span>
                   ) : <span className="small muted">{t("cat.hint")}</span>}
@@ -323,7 +325,7 @@ export function AddSpoolDialog({ locations, onClose, onSaved, onOpenSpool, candi
   );
 }
 
-function FilamentPicker({ filaments, search, setSearch, value, onPick }: { filaments: Filament[]; search: string; setSearch: (s: string) => void; value: number | null; onPick: (id: number) => void }) {
+function FilamentPicker({ filaments, search, setSearch, value, onPick, onCatalog }: { filaments: Filament[]; search: string; setSearch: (s: string) => void; value: number | null; onPick: (id: number) => void; onCatalog: () => void }) {
   const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const list = useMemo(
     () => filaments.filter((x) => { const hay = `${x.manufacturer.name} ${x.line} ${x.material} ${x.colorName}`.toLowerCase(); return words.every((w) => hay.includes(w)); }),
@@ -351,6 +353,10 @@ function FilamentPicker({ filaments, search, setSearch, value, onPick }: { filam
         ))}
         {list.length === 0 ? <li className="muted small picker-none">{t("inv.add.noFilament")}</li> : null}
       </ul>
+      {/* Your own filaments are searched here; anything else is in the catalogue under "New filament". */}
+      <button type="button" className={`btn ${list.length === 0 && search.trim() ? "" : "quiet "}picker-catalog`} onClick={onCatalog}>
+        <Icon name="search" />{search.trim() ? t("inv.add.searchCatalogFor", { q: search.trim() }) : t("inv.add.searchCatalog")}
+      </button>
     </div>
   );
 }

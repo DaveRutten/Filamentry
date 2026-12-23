@@ -74,7 +74,7 @@ const region = z.enum(["global", "china"]);
  */
 function isPublic(method: string, url: string, hasUser: boolean): boolean {
   if (method === "GET" && (url === "/api/health" || url === "/api/setup/state" || url === "/api/auth/state" || url === "/api/auth/oidc/callback")) return true;
-  if (method === "POST" && (url === "/api/auth/login" || url === "/api/auth/oidc/login" || url === "/api/setup/admin")) return true;
+  if (method === "POST" && (url === "/api/auth/login" || url === "/api/auth/reset-password" || url === "/api/auth/oidc/login" || url === "/api/setup/admin")) return true;
   return !hasUser && url.startsWith("/api/setup/");
 }
 

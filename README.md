@@ -61,6 +61,8 @@ Filamentry has one admin user. It is created in the first-start wizard, right af
 
 **Who can create the first account.** Until it exists nobody is signed in, so whoever reaches the page first can claim the installation. Filamentry therefore only offers this step to clients on a private network (10.x, 172.16-31.x, 192.168.x, loopback, link-local, fc00::/7), and logs a warning at start while there is no user. On a shared or guest network, create the account right after the first start, before you publish the port anywhere.
 
+**Forgot your password?** On the sign-in page, choose *Forgot your password?* and type the 12 recovery words. You set a new password and see your user name again; every session is signed out. Attempts are rate limited.
+
 **Password sign-in** is set in Profile, Sign-in: *Always*, *Only on my own network* or *Off*. Passwords are hashed with scrypt. Sign-in attempts are limited per address and per user name with growing waits. Sessions are cookies (HttpOnly, SameSite=Lax, Secure when the request came in over https) and last 30 days after your last visit. Profile, Sessions lists them and ends any of them.
 
 **Identity provider (OpenID Connect).** Pocket ID, Authentik, Authelia or Keycloak work. When one is set up, its button is the first choice on the sign-in page and the password sits behind "Sign in with a password".

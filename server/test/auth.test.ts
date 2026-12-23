@@ -135,6 +135,53 @@ describe("first user", () => {
   });
 });
 
+describe("password reset with the recovery words", () => {
+  it("sets a new password, ends every session and tells the user name", async () => {
+    const t = bootAuth({ recovery: false });
+    const words = t.env.keys.recoveryWords()!.join(" ");
+    t.env.keys.acknowledgeRecovery();
+    const c = t.client();
+    await createAdmin(c);
+    expect((await c.get("/api/printers")).status).toBe(200);
+
+    const other = t.client();
+    const next = "a brand new passphrase 42";
+    const r = await other.post("/api/auth/reset-password", { words: `  ${words.toUpperCase()} `, password: next });
+    expect(r.status).toBe(200);
+    expect(r.json).toEqual({ reset: true, username: "dave" });
+    expect(r.cookies).toHaveLength(0);
+    // the old session is gone, the old password no longer works, the new one does
+    expect((await c.get("/api/printers")).status).toBe(401);
+    expect((await other.post("/api/auth/login", { username: "dave", password: PASSWORD })).status).toBe(401);
+    expect((await other.post("/api/auth/login", { username: "dave", password: next })).status).toBe(200);
+    expect(t.logs()).not.toContain(words.split(" ")[0] + " " + words.split(" ")[1]);
+  });
+
+  it("refuses wrong words and weak passwords, and slows down guessing", async () => {
+    const t = bootAuth();
+    await createAdmin(t.client());
+    const c = t.client();
+    const wrongWords = Array(12).fill("abandon").join(" ");
+    const bad = await c.post("/api/auth/reset-password", { words: wrongWords, password: "a brand new passphrase 42" });
+    expect(bad.json.code).toBe("recovery_wrong");
+    expect((await c.post("/api/auth/reset-password", { words: "not twelve words", password: "x" })).json.code).toBe("recovery_wrong");
+    let limited = false;
+    for (let i = 0; i < 12 && !limited; i++) limited = (await c.post("/api/auth/reset-password", { words: wrongWords, password: "a brand new passphrase 42" })).status === 429;
+    expect(limited).toBe(true);
+    expect((await t.client().post("/api/auth/login", { username: "dave", password: PASSWORD })).status).toBe(200);
+  });
+
+  it("checks the password strength after the words, and needs an account", async () => {
+    const t = bootAuth({ recovery: false });
+    const words = t.env.keys.recoveryWords()!.join(" ");
+    t.env.keys.acknowledgeRecovery();
+    const c = t.client();
+    expect((await c.post("/api/auth/reset-password", { words, password: "a brand new passphrase 42" })).json.code).toBe("no_user");
+    await createAdmin(c);
+    expect((await c.post("/api/auth/reset-password", { words, password: "short" })).json.code).toBe("password_weak");
+  });
+});
+
 describe("password login", () => {
   it("signs in, sets a hardened cookie and guards the API and the event stream", async () => {
     const t = bootAuth();

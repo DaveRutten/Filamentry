@@ -4,6 +4,10 @@ All notable changes to Filamentry are documented here. The format follows [Keep 
 
 ## [Unreleased]
 
+- Forgot your password? Type the 12 recovery words on the sign-in page to set a new one; it also tells you your user name and signs out every session.
+- Creating the account, signing in and resetting the password now offer the password to the browser's password manager.
+- Adding a spool: searching your own filaments now leads straight to the catalogue when nothing matches (for example Prusament).
+
 - Spool in slot: Filamentry knows which spool sits in which AMS slot. RFID spools are linked automatically and unlinked when the tray empties or another spool is loaded. For other trays it suggests the closest spools; one clear match is preselected. Choose a spool, or add the tray as a new spool. Inventory shows "In Carbon X1 · AMS A3" and a spool can be put in a slot or taken out from its panel.
 - Printers reconnect on their own after Filamentry restarts, once the key is unlocked.
 - Usage per print: every print is recorded with its state, progress and the slots it used. When it ends, the filament use per slot is read from the Bambu cloud and booked as a "used" event on the spool, with the print title. Cancelled prints are booked in proportion. Nothing is booked twice.

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../api";
 import { LANDING_KEY, reducedMotion } from "../auth/Landing";
 import { LoginSpool } from "../auth/LoginSpool";
+import { ResetPassword } from "../auth/ResetPassword";
+import { offerToSave } from "../auth/savePassword";
 import { t, type Key } from "../i18n";
 import type { AuthState, AuthUser } from "../types";
 
@@ -26,6 +28,8 @@ export function LoginScreen({ auth, onSignedIn, notice }: { auth: AuthState; onS
   const [busy, setBusy] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [error, setError] = useState<string | null>(takeCallbackError);
+  const [resetting, setResetting] = useState(false);
+  const [info, setInfo] = useState<string | null>(null);
   const user = useRef<HTMLInputElement>(null);
   const finish = useRef<(() => void) | null>(null);
 
@@ -51,6 +55,7 @@ export function LoginScreen({ auth, onSignedIn, notice }: { auth: AuthState; onS
     setError(null);
     try {
       const r = await api.post<{ user: AuthUser }>("/api/auth/login", { username, password });
+      await offerToSave(r.user.username, password, r.user.displayName);
       setPassword("");
       leave(r.user);
     } catch (err) {
@@ -81,10 +86,20 @@ export function LoginScreen({ auth, onSignedIn, notice }: { auth: AuthState; onS
   return (
     <div className={`login${leaving ? " is-leaving" : ""}`} onClick={() => finish.current?.()}>
       <div className="login-spool"><LoginSpool /></div>
-      <form className="card login-card" onSubmit={submit} aria-labelledby="login-title">
+      {resetting ? (
+        <div className="card login-card">
+          <div className="brand"><b>F</b>{t("app.name")}</div>
+          <ResetPassword
+            onBack={() => setResetting(false)}
+            onDone={(name) => { setUsername(name); setPassword(""); setShowPw(true); setError(null); setInfo(t("reset.done", { name })); setResetting(false); }}
+          />
+        </div>
+      ) : (
+      <form className="card login-card" onSubmit={submit} method="post" action="#" aria-labelledby="login-title">
         <div className="brand"><b>F</b>{t("app.name")}</div>
         <h1 id="login-title" className="login-title">{t("login.title")}</h1>
         {notice ? <div className="notice" role="status">{notice}</div> : null}
+        {info ? <div className="notice" role="status">{info}</div> : null}
         {error ? <div className="notice warn" role="alert">{error}</div> : null}
         {oidc.enabled ? (
           <button type="button" className="btn login-oidc" disabled={busy} onClick={() => void startOidc()}>
@@ -100,18 +115,20 @@ export function LoginScreen({ auth, onSignedIn, notice }: { auth: AuthState; onS
             {oidc.enabled ? <div className="login-or small muted"><span>{t("login.or")}</span></div> : null}
             <label className="field">
               <span>{t("login.username")}</span>
-              <input ref={user} className="input" value={username} autoComplete="username" autoCapitalize="none" spellCheck={false} onChange={(e) => setUsername(e.target.value)} />
+              <input ref={user} className="input" id="login-username" name="username" value={username} autoComplete="username" autoCapitalize="none" spellCheck={false} onChange={(e) => setUsername(e.target.value)} />
             </label>
             <label className="field">
               <span>{t("login.password")}</span>
-              <input className="input" type="password" value={password} autoComplete="current-password" onChange={(e) => setPassword(e.target.value)} />
+              <input className="input" type="password" id="login-password" name="password" value={password} autoComplete="current-password" onChange={(e) => setPassword(e.target.value)} />
             </label>
             <button type="submit" className={`btn${oidc.enabled ? " ghost" : ""}`} disabled={busy || !username.trim() || !password}>
               {busy ? t("login.busy") : t("login.submit")}
             </button>
+            <button type="button" className="btn quiet login-alt" onClick={() => { setInfo(null); setResetting(true); }}>{t("login.forgot")}</button>
           </>
         ) : null}
       </form>
+      )}
       {leaving ? <div className="login-skip small">{t("login.skip")}</div> : null}
     </div>
   );

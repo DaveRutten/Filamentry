@@ -76,3 +76,7 @@
 .choice.is-disabled { opacity: 0.55; cursor: not-allowed; }
 .choice input { margin-top: 3px; }
 .oidc-actions { border-top: 1px solid var(--line); padding-top: var(--space-3); }
+
+.login-reset { display: grid; gap: var(--space-3); }
+.login-reset .btn { width: 100%; }
+.reset-words { resize: vertical; min-height: 4.5em; line-height: 1.5; }

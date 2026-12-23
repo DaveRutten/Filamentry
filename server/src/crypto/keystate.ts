@@ -107,6 +107,16 @@ export class KeyService {
     this.pendingWords = null;
   }
 
+  /** Whether these are the recovery words of this installation. Changes nothing. */
+  wordsMatch(words: string): boolean {
+    if (!recoveryWordsValid(words)) return false;
+    const wrap = this.repo.getKeyWrap();
+    const check = this.repo.getMeta("key_check");
+    if (!wrap || !check) return false;
+    const key = unwrapMasterKey(wrap, normalizeWords(words));
+    return !!key && keyCheckMatches(key, check);
+  }
+
   unlock(words: string): boolean {
     if (!recoveryWordsValid(words)) return false;
     const wrap = this.repo.getKeyWrap();

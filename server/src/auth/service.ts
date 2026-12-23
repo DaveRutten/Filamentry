@@ -18,6 +18,8 @@ const SESSION_MS = SESSION_DAYS * 24 * 60 * 60_000;
 const TOUCH_EVERY_MS = 5 * 60_000;
 const FLOW_TTL_MS = 10 * 60_000;
 const MAX_FLOWS = 50;
+/** Rate-limit bucket for password resets; the space keeps it apart from any real user name. */
+const RESET_BUCKET = " recovery";
 
 export class AuthError extends Error {
   constructor(message: string, readonly status: number, readonly code: string, readonly retryAfter?: number) {
@@ -234,6 +236,30 @@ export class AuthService {
     if (problem) throw new AuthError(problem, 400, "password_weak");
     this.repo.updateUser(ctx.user.id, { passwordHash: await hashPassword(next), updatedAt: this.clock() });
     return this.repo.deleteOtherSessions(ctx.user.id, ctx.session.id);
+  }
+
+  /**
+   * Forgotten password: the 12 recovery words prove ownership (they unlock every stored secret anyway).
+   * Sets a new password, ends every session and returns the user name, which may be forgotten too.
+   * Rate limited like a sign-in; the words are checked with the slow key derivation.
+   */
+  async resetPassword(words: string, next: string, c: ClientInfo): Promise<{ username: string; sessionsEnded: number }> {
+    const limit = this.limiter.check(c.ip, RESET_BUCKET);
+    if (!limit.ok) throw new AuthError("Too many attempts. Wait a moment and try again.", 429, "rate_limited", limit.retryAfter);
+    const user = this.repo.firstUser();
+    if (!user) throw new AuthError("There is no account yet. Create one first.", 409, "no_user");
+    if (!this.keys.wordsMatch(words)) {
+      this.limiter.failure(c.ip, RESET_BUCKET);
+      this.logger.warn({ ip: c.ip }, "password reset with wrong recovery words");
+      throw new AuthError("These are not the recovery words of this installation", 400, "recovery_wrong");
+    }
+    this.limiter.success(RESET_BUCKET);
+    const problem = passwordProblem(next, user.username);
+    if (problem) throw new AuthError(problem, 400, "password_weak");
+    this.repo.updateUser(user.id, { passwordHash: await hashPassword(next), updatedAt: this.clock() });
+    const sessionsEnded = this.repo.deleteSessionsOfUser(user.id);
+    this.logger.warn({ ip: c.ip, sessionsEnded }, "password reset with the recovery words");
+    return { username: user.username, sessionsEnded };
   }
 
   updateProfile(ctx: AuthContext, displayName: string): PublicUser {

@@ -68,6 +68,13 @@ export function registerAuthRoutes(app: FastifyInstance<RawServerDefault, Incomi
     return { user: toPublic(user) };
   });
 
+  app.post("/api/auth/reset-password", async (req, reply) => {
+    const b = z.object({ words: z.string().min(1).max(400), password }).parse(req.body);
+    const r = await auth.resetPassword(b.words, b.password, req.clientInfo);
+    reply.header("Cache-Control", "no-store");
+    return { reset: true, username: r.username };
+  });
+
   app.post("/api/auth/oidc/login", async (req, reply) => {
     const { url, flowId } = await auth.beginOidc("login", null, req.clientInfo, req.headers.host);
     reply.header("Set-Cookie", setCookie(OIDC_COOKIE, flowId, { secure: req.clientInfo.secure, maxAgeS: FLOW_MAX_AGE_S }));
