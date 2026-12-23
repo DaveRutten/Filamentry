@@ -3,6 +3,8 @@ import { api } from "../api";
 import { Dialog } from "../components/Dialog";
 import { Icon } from "../components/Icon";
 import { Select } from "../components/Select";
+import type { CatalogEntry } from "../imports/types";
+import { CatalogSearch } from "./CatalogSearch";
 import { SpoolArt } from "../components/SpoolArt";
 import { Swatch } from "../components/Swatch";
 import { useToast } from "../components/Toast";
@@ -24,6 +26,9 @@ interface Form {
   netWeight: string;
   spoolWeight: string;
   bambuIdx: string;
+  /** From the catalogue; empty when typed by hand. */
+  density: string;
+  diameter: string;
   count: string;
   remaining: string;
   locationId: string;
@@ -37,7 +42,7 @@ interface Form {
 }
 
 const EMPTY: Form = {
-  existingId: null, brand: "", line: "", material: "PLA", colorName: "", colors: ["#d9d9d9"], finish: "", netWeight: "1000", spoolWeight: "", bambuIdx: "",
+  existingId: null, brand: "", line: "", material: "PLA", colorName: "", colors: ["#d9d9d9"], finish: "", netWeight: "1000", spoolWeight: "", bambuIdx: "", density: "", diameter: "",
   count: "1", remaining: "", locationId: "", purchaseDate: "", price: "", shop: "", orderNo: "", notes: "", rfidUuid: "", tagUid: "",
 };
 
@@ -61,6 +66,7 @@ export function AddSpoolDialog({ locations, onClose, onSaved, onOpenSpool, candi
   const [search, setSearch] = useState("");
   const [f, setF] = useState<Form>(EMPTY);
   const [prefill, setPrefill] = useState<string | null>(null);
+  const [fromCatalog, setFromCatalog] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -125,6 +131,8 @@ export function AddSpoolDialog({ locations, onClose, onSaved, onOpenSpool, candi
         colorName: f.colorName.trim(),
         colors: f.colors.map((c) => normalizeHex(c) ?? "#d9d9d9"),
         finish: f.finish || null,
+        ...(parseNumber(f.density) !== null ? { density: parseNumber(f.density) } : {}),
+        ...(parseNumber(f.diameter) !== null ? { diameter: parseNumber(f.diameter) } : {}),
         netWeight: net,
         spoolWeight: parseNumber(f.spoolWeight),
         bambuIdx: f.bambuIdx.trim() || null,
@@ -138,6 +146,24 @@ export function AddSpoolDialog({ locations, onClose, onSaved, onOpenSpool, candi
       setError((e as Error).message);
       setBusy(false);
     }
+  };
+
+  /** Fill the new-filament fields from a catalogue entry; everything stays editable. */
+  const useEntry = (e: CatalogEntry) => {
+    setF((x) => ({
+      ...x,
+      brand: e.manufacturer,
+      line: e.line,
+      material: e.material,
+      colorName: e.colorName,
+      colors: e.colors.slice(0, 4),
+      finish: e.finish ?? "",
+      netWeight: String(e.netWeight),
+      spoolWeight: e.spoolWeight === null ? "" : String(e.spoolWeight),
+      density: e.density === null ? "" : String(e.density),
+      diameter: String(e.diameter),
+    }));
+    setFromCatalog([e.manufacturer, e.line || e.material, e.colorName].join(" · "));
   };
 
   /** Prefill the manual form from an AMS slot. Bambu's own tags carry no colour name: the owner types it. */
@@ -205,6 +231,12 @@ export function AddSpoolDialog({ locations, onClose, onSaved, onOpenSpool, candi
               <FilamentPicker filaments={filaments} search={search} setSearch={setSearch} value={f.existingId} onPick={(id) => set("existingId", id)} />
             ) : (
               <>
+                <div className="field"><span>{t("cat.search")}</span>
+                  <CatalogSearch onPick={useEntry} />
+                  {fromCatalog ? (
+                    <span className="small muted">{t("cat.filled", { name: fromCatalog })}{parseNumber(f.density) !== null ? ` · ${t("cat.density", { d: f.density })}` : ""}</span>
+                  ) : <span className="small muted">{t("cat.hint")}</span>}
+                </div>
                 <div className="form-grid">
                   <label className="field"><span>{t("inv.f.brand")}</span>
                     <input className="input" list="add-brands" value={f.brand} maxLength={80} autoComplete="off" onChange={(e) => set("brand", e.target.value)} />

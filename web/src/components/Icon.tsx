@@ -25,6 +25,8 @@ const PATHS = {
   droplet: "M8 2.5s4 4 4 7a4 4 0 0 1-8 0c0-3 4-7 4-7z",
   archive: "M2.5 3.5h11v3h-11zM3.5 6.5v6h9v-6M6.5 9h3",
   arrowUp: "M8 13V3M4 7l4-4 4 4",
+  arrowLeft: "M13 8H3M7 4 3 8l4 4",
+  inbox: "M2.5 9.5 4 3.5h8l1.5 6v3h-11zM2.5 9.5h3.5a2 2 0 0 0 4 0h3.5",
   arrowDown: "M8 3v10M4 9l4 4 4-4",
   pin: "M8 14s4.5-4 4.5-7.5a4.5 4.5 0 0 0-9 0C3.5 10 8 14 8 14zM8 8a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z",
   restore: "M3 7h7a3 3 0 0 1 0 6H6M3 7l3-3M3 7l3 3",

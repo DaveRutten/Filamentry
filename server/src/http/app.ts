@@ -20,6 +20,10 @@ import { registerInventoryRoutes } from "./inventory-routes.js";
 import { registerUsageRoutes } from "./usage-routes.js";
 import { UsageService } from "../usage/index.js";
 import { registerSettingsRoutes } from "./settings-routes.js";
+import { registerImportRoutes } from "./import-routes.js";
+import { CatalogError, CatalogService } from "../catalog/service.js";
+import { ImportService } from "../imports/service.js";
+import { ImportSourceError } from "../imports/spoolman.js";
 
 export interface AppDeps {
   config: Config;
@@ -33,6 +37,9 @@ export interface AppDeps {
   inventory?: InventoryService;
   /** Optional: built from the same parts when absent. Not subscribed to printer messages unless `start()` was called. */
   usage?: UsageService;
+  /** Optional: built from the data folder when absent. */
+  catalog?: CatalogService;
+  imports?: ImportService;
 }
 
 const serial = z.string().trim().regex(/^[A-Za-z0-9]{6,32}$/, "Serial number: letters and digits only");
@@ -71,6 +78,7 @@ export function buildApp(deps: AppDeps) {
     if (err instanceof InventoryNotFound) return reply.code(404).send({ error: err.message });
     if (err instanceof InventoryConflict) return reply.code(409).send({ error: err.message, code: err.code });
     if (err instanceof InventoryInvalid) return reply.code(400).send({ error: err.message });
+    if (err instanceof ImportSourceError || err instanceof CatalogError) return reply.code(502).send({ error: err.message });
     const e = err as { statusCode?: number; message?: string };
     if (e.statusCode && e.statusCode < 500) return reply.code(e.statusCode).send({ error: e.message });
     app.log.error({ err: { message: e.message } }, "unhandled error");
@@ -239,9 +247,11 @@ export function buildApp(deps: AppDeps) {
   });
 
   const inventory = deps.inventory ?? new InventoryService(deps.repo, printers);
+  const catalog = deps.catalog ?? new CatalogService(config.dataDir);
   registerInventoryRoutes(app, inventory);
   registerUsageRoutes(app, deps.usage ?? new UsageService(deps.repo, printers, inventory, bambu, { logger: deps.logger }));
   registerSettingsRoutes(app, deps.repo);
+  registerImportRoutes(app, catalog, deps.imports ?? new ImportService(deps.repo, inventory, catalog));
 
   app.all("/api/*", async (_req, reply: FastifyReply) => reply.code(404).send({ error: "Not found" }));
 

@@ -114,6 +114,8 @@ export interface CreateSpoolInput extends SpoolPurchase {
   rfidUuid?: string | null;
   tagUid?: string | null;
   notes?: string | null;
+  /** Where the spool came from; recorded on its `created` event. */
+  source?: EventSource;
 }
 
 export interface UpdateSpoolInput extends SpoolPurchase {
@@ -475,7 +477,7 @@ export class InventoryService {
           updatedAt: at,
           emptiedAt: null,
         });
-        this.event(id, "created");
+        this.event(id, "created", { source: input.source });
         return id;
       });
     });

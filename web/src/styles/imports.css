@@ -1,0 +1,54 @@
+/* Import page: start card, inbox lines, lists. Tokens only. */
+
+.imp-start .tabs { margin-top: calc(var(--space-2) * -1); }
+.imp-paste { min-height: 150px; font-family: var(--font-mono); font-size: var(--text-sm); line-height: 1.5; }
+.back-btn { margin-left: -10px; margin-bottom: 2px; }
+.small-btn { height: 30px; padding: 0 10px; font-size: var(--text-sm); }
+
+/* lists of imports */
+.imp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.imp-item { appearance: none; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-3); width: 100%; padding: 12px 14px; text-align: left; font: inherit; color: inherit; cursor: pointer; box-sizing: border-box; }
+.imp-item:focus-visible { box-shadow: var(--card-shadow, none), 0 0 0 3px var(--accent-ring); }
+.imp-item-main { display: grid; min-width: 0; }
+.imp-item-main .imp-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imp-item-counts { white-space: nowrap; }
+@media (max-width: 600px) { .imp-item { grid-template-columns: minmax(0, 1fr) auto; } .imp-item-counts { grid-column: 1 / -1; order: 3; white-space: normal; } }
+
+.cat-card { margin-top: var(--space-3); }
+.cat-search .picker { max-height: 220px; }
+
+/* inbox */
+.imp-bar { position: sticky; top: 64px; z-index: 15; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: 10px 14px; }
+.imp-all { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); cursor: pointer; margin-right: auto; }
+.imp-bar-loc { min-width: 180px; }
+.imp-bar-loc .sel { width: 100%; }
+@media (max-width: 760px) {
+  .imp-bar { top: auto; bottom: calc(70px + env(safe-area-inset-bottom)); box-shadow: var(--shadow-2); }
+  .imp-bar-loc { flex: 1 1 100%; order: 3; }
+  .imp-bar .btn { flex: 1 1 auto; }
+}
+
+.imp-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.imp-line { display: grid; gap: var(--space-3); padding: 14px 16px; min-width: 0; }
+.imp-line.is-check { box-shadow: inset 3px 0 0 var(--warn); }
+.imp-line.is-done { opacity: 0.62; }
+.imp-head { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.imp-check { width: 18px; height: 18px; flex: none; }
+.imp-head .swatch { flex: none; width: 30px; height: 30px; border-radius: 50%; }
+.imp-title { display: grid; min-width: 0; flex: 1; }
+.imp-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imp-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imp-head .chip { flex: none; }
+.imp-match { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--space-3); padding: 8px 10px; border-radius: var(--radius-sm); background: var(--surface-2); min-width: 0; }
+.imp-match-kind { font-weight: 500; }
+.imp-match-kind.is-existing { color: var(--ok); }
+.imp-match-kind.is-catalog { color: var(--accent-ink); }
+.imp-match-actions { margin-left: auto; display: inline-flex; flex-wrap: wrap; gap: var(--space-2); }
+.imp-fields { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+.imp-issues { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; color: var(--warn); }
+.imp-issues li { display: flex; align-items: center; gap: 6px; }
+.imp-issues .icon-stroke { flex: none; }
+.imp-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 30px; }
+.imp-raw summary { cursor: pointer; color: var(--muted); }
+.imp-raw pre { margin: 6px 0 0; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--surface-2); font: 400 var(--text-xs) / 1.5 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.imp-raw-inline { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--font-mono); font-size: var(--text-sm); }

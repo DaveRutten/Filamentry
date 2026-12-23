@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import type { Db } from "./index.js";
-import { bambuAccount, filaments, keyWrap, locations, manufacturers, meta, printJobs, printUsage, printers, slotAssignments, spoolEvents, spools, type UsageStatus } from "./schema.js";
+import { bambuAccount, filaments, importLines, imports, keyWrap, locations, manufacturers, meta, printJobs, printUsage, printers, slotAssignments, spoolEvents, spools, type UsageStatus } from "./schema.js";
 import type { KeyWrap } from "../crypto/secrets.js";
 
 export type PrinterRow = typeof printers.$inferSelect;
@@ -13,6 +13,8 @@ export type SpoolEventRow = typeof spoolEvents.$inferSelect;
 export type SlotAssignmentRow = typeof slotAssignments.$inferSelect;
 export type PrintJobRow = typeof printJobs.$inferSelect;
 export type PrintUsageRow = typeof printUsage.$inferSelect;
+export type ImportRow = typeof imports.$inferSelect;
+export type ImportLineRow = typeof importLines.$inferSelect;
 
 /** A spool with everything the inventory service needs to compute its view. */
 export interface SpoolJoined {
@@ -400,5 +402,54 @@ export class Repo {
   /** Usage rows (newest job first) that book against one spool. */
   listUsageOfSpool(spoolId: string): PrintUsageRow[] {
     return this.db.select().from(printUsage).where(eq(printUsage.spoolId, spoolId)).orderBy(desc(printUsage.id)).all();
+  }
+
+  // ---- import inbox ----
+
+  insertImport(row: ImportRow): void {
+    this.db.insert(imports).values(row).run();
+  }
+
+  getImport(id: string): ImportRow | null {
+    return this.db.select().from(imports).where(eq(imports.id, id)).get() ?? null;
+  }
+
+  updateImport(id: string, patch: Partial<Omit<ImportRow, "id">>): void {
+    this.db.update(imports).set(patch).where(eq(imports.id, id)).run();
+  }
+
+  /** Newest first, with the number of lines per status. */
+  listImports(): (ImportRow & { counts: Record<"draft" | "confirmed" | "discarded", number> })[] {
+    const rows = this.db.select().from(imports).orderBy(desc(imports.createdAt)).all();
+    const grouped = this.db
+      .select({ importId: importLines.importId, status: importLines.status, n: count() })
+      .from(importLines)
+      .groupBy(importLines.importId, importLines.status)
+      .all();
+    return rows.map((r) => {
+      const counts = { draft: 0, confirmed: 0, discarded: 0 };
+      for (const g of grouped) if (g.importId === r.id) counts[g.status] = g.n;
+      return { ...r, counts };
+    });
+  }
+
+  insertImportLines(rows: ImportLineRow[]): void {
+    for (const row of rows) this.db.insert(importLines).values(row).run();
+  }
+
+  listImportLines(importId: string): ImportLineRow[] {
+    return this.db.select().from(importLines).where(eq(importLines.importId, importId)).orderBy(asc(importLines.position)).all();
+  }
+
+  getImportLine(id: string): ImportLineRow | null {
+    return this.db.select().from(importLines).where(eq(importLines.id, id)).get() ?? null;
+  }
+
+  updateImportLine(id: string, patch: Partial<Omit<ImportLineRow, "id" | "importId">>): void {
+    this.db.update(importLines).set(patch).where(eq(importLines.id, id)).run();
+  }
+
+  countDraftLines(importId: string): number {
+    return this.db.select({ n: count() }).from(importLines).where(and(eq(importLines.importId, importId), eq(importLines.status, "draft"))).get()?.n ?? 0;
   }
 }
