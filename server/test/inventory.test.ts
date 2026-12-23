@@ -251,6 +251,13 @@ describe("AMS candidates", () => {
     expect(toHex("nope")).toBeNull();
   });
 
+  it("leaves out an empty external holder that only reports a colour", () => {
+    const snap = snapshotOf("p1");
+    snap.summary.externalSpool = { ...snap.summary.externalSpool!, trayType: null, color: "000000FF", cols: [], empty: false };
+    const list = amsCandidates([{ name: "X1C", snapshot: snap }], () => null);
+    expect(list.map((c) => c.label)).toEqual(["AMS A1", "AMS A2", "AMS A4"]);
+  });
+
   it("skips printers that have not reported anything", () => {
     expect(amsCandidates([{ name: "X1C", snapshot: snapshotOf("p1", false) }], () => null)).toEqual([]);
   });

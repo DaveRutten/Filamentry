@@ -77,11 +77,13 @@ export function amsCandidates(
   matched: (trayUuid: string | null) => string | null,
 ): AmsCandidate[] {
   const out: AmsCandidate[] = [];
+  // An empty external holder still reports a colour (black) but no material: only offer trays with a material.
+  const filled = (t: AmsTray) => !t.empty && t.trayType !== null;
   for (const p of printers) {
     if (p.snapshot.lastMessageAt === null) continue;
     const s = p.snapshot.summary;
-    for (const unit of s.ams) for (const tray of unit.trays) if (!tray.empty) out.push(toCandidate(p.snapshot, p.name, tray, unit.id, matched));
-    if (s.externalSpool && !s.externalSpool.empty) out.push(toCandidate(p.snapshot, p.name, s.externalSpool, null, matched));
+    for (const unit of s.ams) for (const tray of unit.trays) if (filled(tray)) out.push(toCandidate(p.snapshot, p.name, tray, unit.id, matched));
+    if (s.externalSpool && filled(s.externalSpool)) out.push(toCandidate(p.snapshot, p.name, s.externalSpool, null, matched));
   }
   return out;
 }
