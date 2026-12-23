@@ -12,8 +12,8 @@
 .ps-figs { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin-top: var(--space-3); }
 .ps-fig { font: 500 22px/1.2 var(--font-mono); letter-spacing: -0.02em; white-space: nowrap; }
 .ps-fig small { margin-left: 2px; font-size: 14px; color: var(--muted); letter-spacing: 0; }
-.ps-layers { position: relative; height: 12px; margin-top: var(--space-3); border-radius: 3px; overflow: hidden; background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--ink) 14%, transparent) 0 2px, transparent 2px 5px); }
-.ps-layers > span { position: absolute; inset: 0 auto 0 0; background: repeating-linear-gradient(90deg, var(--accent) 0 2px, transparent 2px 5px); transition: width var(--dur-slow) var(--ease-out); }
+.ps-layers { position: relative; height: 12px; margin-top: var(--space-3); overflow: hidden; background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--ink) 12%, transparent) 0 7px, transparent 7px 10px); }
+.ps-layers > span { position: absolute; inset: 0 auto 0 0; background: repeating-linear-gradient(90deg, var(--accent) 0 7px, transparent 7px 10px); transition: width var(--dur-slow) var(--ease-out); }
 .ps-foot { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); }
 .ps-stack { display: inline-flex; align-items: center; }
 .ps-stack .ov-dot { width: 18px; height: 18px; }
@@ -26,12 +26,13 @@
 /* ---------- AMS units and slot cards ---------- */
 .ams { display: grid; gap: var(--space-4); min-width: 0; }
 .ams-units { display: flex; flex-wrap: wrap; gap: var(--space-3); min-width: 0; }
-.ams-unit { flex: 4 1 440px; min-width: 0; padding: 10px; border-radius: var(--radius-md); background: var(--surface-2); }
-.ams-unit.is-ext { flex: 1 1 150px; max-width: 240px; }
+.ams-unit { flex: 4 1 360px; min-width: 0; padding: 10px; border-radius: var(--radius-md); background: var(--surface-2); }
+.ams-unit.is-ext { flex: 1 1 150px; max-width: 200px; }
 .ams-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); min-width: 0; padding: 0 4px 8px; white-space: nowrap; }
 .ams-name { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; font-weight: 600; }
 .ams-env { flex: none; }
-.ams-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 8px; }
+/* sizes follow the mockup (Werkplaats 4): slots share the unit's width, the spool stays 96 px */
+.ams-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
 
 .sc { container: sc / inline-size; position: relative; box-sizing: border-box; display: grid; justify-items: center; align-content: start; gap: 4px; min-width: 0; padding: 10px 10px 12px; border-radius: var(--radius-sm); background: var(--surface); color: inherit; text-align: center; text-decoration: none; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
 .sc.is-empty { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
@@ -44,8 +45,9 @@ a.sc:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-ring); }
 .sc-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; width: 100%; min-width: 0; min-height: 22px; }
 .sc-key { padding-top: 5px; }
 .sc-badges { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 3px; min-width: 0; }
-.sc-art { display: grid; place-items: center; width: 100%; height: 96px; margin-top: 2px; }
-.sc-art svg { width: min(96px, 100%); height: auto; }
+.sc-art { --art: 96px; display: grid; place-items: center; width: 100%; height: var(--art); margin: 4px 0 6px; }
+.sc-art svg { width: var(--art); height: var(--art); }
+.sc-art .sc-ring { width: calc(var(--art) * 0.82); height: calc(var(--art) * 0.82); }
 .sc-ring { box-sizing: border-box; width: 84px; height: 84px; border-radius: 50%; border: 1.5px dashed var(--line-strong); }
 .sc-name { max-width: 100%; margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; font-weight: 600; }
 .sc-line { max-width: 100%; min-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -80,7 +82,7 @@ a.sc:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-ring); }
 .pg-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
 .pg-h { margin: 0 0 var(--space-3); font-size: var(--text-md); font-weight: 600; }
 .pg-head .pg-h { margin: 0; }
-.pg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: var(--space-4); align-items: start; }
+.pg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: var(--space-4); align-items: start; }
 .pg-card { min-width: 0; }
 .pg-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px var(--space-5); margin: 0; font-size: var(--text-sm); }
 .pg-dl dt { color: var(--muted); white-space: nowrap; }
@@ -98,9 +100,36 @@ a.sc:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-ring); }
 .pg-actions .btn { max-width: 100%; }
 
 /* Overview tile: the tile is narrower than the page, so the cards get closer together */
-.ams.is-compact .ams-unit { flex-basis: 380px; }
-.ams.is-compact .ams-slots { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; }
-.ams.is-compact .sc { padding: 8px 6px 10px; }
-.ams.is-compact .ams-unit.is-ext { flex-basis: 120px; max-width: 170px; }
+.ams.is-compact .sc { padding: 10px 8px 12px; }
 @container sc (max-width: 170px) { .sc-btns { grid-template-columns: minmax(0, 1fr); } }
 .ams-env .unit { margin-left: 2px; font-size: 0.85em; opacity: 0.7; }
+
+/* ---------- print status: hero with a model drawing, figures, usage per slot ---------- */
+.ps-hero { display: flex; align-items: center; gap: var(--space-3); min-width: 0; margin-top: var(--space-3); }
+.ps-hero-text { display: grid; gap: 2px; min-width: 0; }
+.ps-hero .ps-kicker, .ps-hero .ps-title { margin-top: 0; }
+.ps-thumb { flex: none; display: grid; place-items: center; width: 84px; height: 84px; border-radius: var(--radius-sm); background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 6%, transparent) 0 6px, transparent 6px 12px), var(--surface-2); }
+.ps-thumb svg { width: 58px; height: 58px; }
+.ps-page .ps-thumb { width: 96px; height: 96px; }
+.ps-page .ps-thumb svg { width: 66px; height: 66px; }
+.ps-hero .ps-title { font-size: 22px; }
+.ps-page .ps-hero .ps-title { font-size: 26px; }
+.ps-layers.is-stopped > span { background: repeating-linear-gradient(90deg, var(--warn, var(--accent-2)) 0 7px, transparent 7px 10px); }
+.ps-usage { display: grid; gap: 6px; margin-top: var(--space-4); min-width: 0; }
+.ps-usage ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ps-usage li { display: flex; align-items: center; gap: var(--space-2); min-width: 0; font-size: 14px; }
+.ps-usage .ov-dot { flex: none; width: 14px; height: 14px; }
+.ps-u-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ps-u-g { margin-left: auto; white-space: nowrap; font-family: var(--font-mono); }
+.ps-u-g small { color: var(--muted); }
+.sc-g-none { font: inherit; margin: 10px 0 9px; }
+.pg-top { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: var(--space-4); align-items: stretch; }
+.pg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .pg-top, .pg-grid { grid-template-columns: minmax(0, 1fr); } }
+.pg-climate { font: 500 20px/1.2 var(--font-mono); letter-spacing: -0.02em; white-space: nowrap; }
+.pg-climate .unit { font-size: 12px; color: var(--muted); letter-spacing: 0; }
+/* firmware list as in the mockup: quiet rows, muted versions, no rules */
+.pg-fw { gap: 2px; margin: 0 calc(-1 * 10px); }
+.pg-fw > li, .pg-fw > li:first-child, .pg-fw > li:last-child { padding: 9px 10px; border-bottom: 0; border-radius: 9px; }
+.pg-fw > li:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.pg-fw-ver { font-size: 12.5px; color: var(--muted); }

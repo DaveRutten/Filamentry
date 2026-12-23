@@ -20,4 +20,5 @@ export interface RecentPrint {
   grams: number | null;
   costCents: number | null;
   swatches: string[][];
+  slots?: { amsId: number | null; slotId: number; name: string; colors: string[]; grams: number | null; spoolCode: string | null }[];
 }

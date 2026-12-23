@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { RecentPrint } from "../overview/types";
-import { fmtMinutes, isActiveSlot, isPrintActive, lastPrintFor, maskSerial, printerModel, trayGrams } from "./printerHelpers";
+import { basicColour, fmtMinutes, isActiveSlot, isPrintActive, lastPrintFor, maskSerial, printerModel, trayGrams } from "./printerHelpers";
 
 describe("maskSerial", () => {
   it("keeps the first and last three characters", () => {
@@ -79,5 +79,20 @@ describe("isPrintActive", () => {
     expect(isPrintActive("PAUSE")).toBe(true);
     expect(isPrintActive("FINISH")).toBe(false);
     expect(isPrintActive(null)).toBe(false);
+  });
+});
+
+describe("basicColour", () => {
+  it("names the plain colour of a tray hex", () => {
+    expect(basicColour("FFFFFFFF")).toBe("white");
+    expect(basicColour("#000000")).toBe("black");
+    expect(basicColour("8E9089FF")).toBe("grey");
+    expect(basicColour("F72323FF")).toBe("red");
+    expect(basicColour("0A2CA5")).toBe("blue");
+    expect(basicColour("FFE133")).toBe("yellow");
+  });
+  it("gives nothing for a missing or broken colour", () => {
+    expect(basicColour(null)).toBeNull();
+    expect(basicColour("zz")).toBeNull();
   });
 });

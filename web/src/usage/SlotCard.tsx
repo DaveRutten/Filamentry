@@ -7,7 +7,8 @@ import { artFinish, fmtGrams } from "../inventory/helpers";
 import { isLowSpool } from "../overview/helpers";
 import { spoolHash } from "../labels/link";
 import type { AmsTray } from "../types";
-import { trayGrams } from "./printerHelpers";
+import { basicColour, trayGrams } from "./printerHelpers";
+import type { Key } from "../i18n";
 import type { SlotView } from "./types";
 
 export interface SlotCardProps {
@@ -49,6 +50,7 @@ export function SlotCard({ tray, label, active, slot, lowGrams, onPick, onTakeOu
       <span className="sc-badges">
         {active ? <span className="chip live"><span className="dot" />{t("printers.slot.active")}</span> : null}
         {low ? <span className="chip warn">{t("printers.slot.low")}</span> : null}
+        {unknown ? <span className="chip new">{t("ov.machine.unknownSpool")}</span> : null}
       </span>
     </span>
   );
@@ -61,7 +63,7 @@ export function SlotCard({ tray, label, active, slot, lowGrams, onPick, onTakeOu
         <span className="sc-art"><span className="sc-ring" aria-hidden="true" /></span>
         <span className="sc-name muted">{t("printers.ams.empty")}</span>
         <span className="sc-line small muted">&nbsp;</span>
-        <span className="sc-g num muted">–</span>
+        <span className="sc-g num" aria-hidden="true">&nbsp;</span>
         <span className="meter-ph" aria-hidden="true" />
       </>
     );
@@ -79,17 +81,20 @@ export function SlotCard({ tray, label, active, slot, lowGrams, onPick, onTakeOu
     );
   } else {
     link = { href: "#/printers", title: t("ov.machine.unknownSpool") };
-    const name = tray.subBrands ?? tray.trayType ?? "–";
+    const colour = basicColour(trayHex[0] ?? null);
+    const name = tray.subBrands ?? (colour ? t(`colour.${colour}` as Key) : tray.trayType ?? "–");
     body = (
       <>
         <span className="sc-art"><SpoolArt colors={trayHex} fill={remain === null ? 1 : remain / 100} size={96} label="" /></span>
         <span className="sc-name" title={name}>{name}</span>
-        <span className="sc-line small muted">{[tray.subBrands ? tray.trayType : null, tray.rfid ? t("printers.ams.rfidYes") : t("printers.ams.rfidNo")].filter(Boolean).join(" · ")}</span>
+        <span className="sc-line small muted">{[tray.trayType, tray.rfid ? t("printers.ams.rfidYes") : t("printers.ams.rfidNo")].filter(Boolean).join(" · ")}</span>
         {trayGrams(tray.weight, tray.remain) !== null
           ? <Grams g={trayGrams(tray.weight, tray.remain)} />
-          : <span className="sc-g num muted">{remain === null ? "–" : <>{fmtNumber(remain, { maximumFractionDigits: 0 })}<small> %</small></>}</span>}
-        <Meter value={remain} label={t("inv.remaining")} />
-        <span className="sc-foot"><span className="chip new">{t("ov.machine.unknownSpool")}</span></span>
+          : remain !== null
+            ? <span className="sc-g num">{fmtNumber(remain, { maximumFractionDigits: 0 })}<small> %</small></span>
+            : <span className="sc-g sc-g-none small muted">{t("printers.slot.weightUnknown")}</span>}
+        {remain !== null ? <Meter value={remain} label={t("inv.remaining")} /> : <span className="meter-ph" aria-hidden="true" />}
+        <span className="sc-foot" aria-hidden="true" />
       </>
     );
   }

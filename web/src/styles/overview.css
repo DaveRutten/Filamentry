@@ -76,7 +76,7 @@
 .ov-none > .icon-stroke { width: 28px; height: 28px; color: var(--muted); }
 .ov-none > strong { font-size: var(--text-lg); }
 .ov-none .btn { margin-top: var(--space-2); text-decoration: none; }
-.ov-printer { display: grid; grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+.ov-printer { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: var(--space-6); align-items: start; }
 .ov-printer + .ov-printer { margin-top: var(--space-5); padding-top: var(--space-5); border-top: 1px solid var(--line); }
 @container ovt (max-width: 820px) { .ov-printer { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); } }
 .ov-nojob { margin: var(--space-3) 0 0; }

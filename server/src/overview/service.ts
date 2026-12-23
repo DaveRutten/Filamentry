@@ -34,6 +34,17 @@ export interface RecentPrint {
   costCents: number | null;
   /** One colour list per slot used, for the swatches. */
   swatches: string[][];
+  /** What each slot used: the spool's colour name, or the slicer material when no spool is known. */
+  slots: RecentPrintSlot[];
+}
+
+export interface RecentPrintSlot {
+  amsId: number | null;
+  slotId: number;
+  name: string;
+  colors: string[];
+  grams: number | null;
+  spoolCode: string | null;
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
@@ -161,6 +172,17 @@ export class OverviewService {
       const known = rows.filter((u) => u.grams !== null);
       const grams = known.length > 0 ? round1(known.reduce((s, u) => s + (u.grams ?? 0), 0)) : job.totalGrams !== null ? round1(job.totalGrams) : null;
       const swatches: string[][] = [];
+      const slots: RecentPrintSlot[] = rows.map((u) => {
+        const sp = u.spoolId ? spools.get(u.spoolId) : undefined;
+        return {
+          amsId: u.amsId,
+          slotId: u.slotId,
+          name: sp ? sp.filament.colorName : (u.material ?? "–"),
+          colors: sp ? sp.filament.colors : u.color ? [u.color] : [],
+          grams: u.grams === null ? null : round1(u.grams),
+          spoolCode: sp ? sp.spool.code : null,
+        };
+      });
       for (const u of rows) {
         const sp = u.spoolId ? spools.get(u.spoolId) : undefined;
         const cols = sp ? sp.filament.colors : u.color ? [u.color] : [];
@@ -176,6 +198,7 @@ export class OverviewService {
         grams,
         costCents: printCostCents(this.costRows(rows, spools)),
         swatches: swatches.slice(0, 4),
+        slots,
       };
     });
   }

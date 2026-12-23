@@ -55,3 +55,31 @@ export function fmtMinutes(min: number | null): string | null {
   if (m < 60) return `${m} min`;
   return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
 }
+
+/** Basic colour words, for a tray Filamentry does not know: the nearest by hue, lightness and saturation. */
+export type BasicColour = "white" | "black" | "grey" | "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "purple" | "pink" | "brown";
+
+export function basicColour(hex: string | null): BasicColour | null {
+  const m = hex ? /^#?([0-9a-f]{6})/i.exec(hex) : null;
+  if (!m) return null;
+  const n = parseInt(m[1]!, 16);
+  const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  if (l > 0.9 && s < 0.5) return "white";
+  if (l < 0.12) return "black";
+  if (s < 0.15) return l > 0.82 ? "white" : "grey";
+  let h = 0;
+  if (d !== 0) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = (h * 60 + 360) % 360;
+  if (h < 15 || h >= 340) return l > 0.75 ? "pink" : "red";
+  if (h < 45) return l < 0.35 ? "brown" : "orange";
+  if (h < 70) return l < 0.3 ? "brown" : "yellow";
+  if (h < 160) return "green";
+  if (h < 190) return "teal";
+  if (h < 255) return "blue";
+  if (h < 290) return "purple";
+  return "pink";
+}

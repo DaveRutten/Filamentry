@@ -147,6 +147,9 @@ describe("GET /api/overview/recent-prints", () => {
     expect(r[0]).toMatchObject({ grams: 42, costCents: null, swatches: [] });
     expect(r[1]).toMatchObject({ grams: 15, costCents: null, swatches: [["#ff0000"], ["#0000ff"]] });
     expect(r[2]).toMatchObject({ grams: 100, costCents: 200, swatches: [["#ff0000"]] });
+    expect(r[0].slots).toEqual([]);
+    expect(r[1].slots.map((x: { name: string; grams: number }) => [x.name, x.grams])).toEqual([["Red", 10], ["Blue", 5]]);
+    expect(r[1].slots[0].spoolCode).toMatch(/^F-/);
     expect((await app.inject({ url: "/api/overview/recent-prints?limit=1" })).json().prints).toHaveLength(1);
     expect((await app.inject({ url: "/api/overview/recent-prints?limit=abc" })).json().prints).toHaveLength(3);
   });
