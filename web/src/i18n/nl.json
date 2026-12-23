@@ -186,5 +186,9 @@
   "bambu.token.field": "Token",
   "bambu.token.ph": "Plak de waarde van het token",
   "bambu.token.note": "Filamentry controleert het token bij Bambu Lab en bewaart het daarna versleuteld. Je wachtwoord is niet nodig. Verloopt het token, dan plak je een nieuw. Of het websitetoken voor elke API-aanroep werkt, is nog te verifiëren.",
-  "bambu.token.submit": "Dit token gebruiken"
+  "bambu.token.submit": "Dit token gebruiken",
+  "reset.title": "Sleutel én herstelwoorden kwijt?",
+  "reset.body": "Je kunt opnieuw beginnen. De bewaarde toegangscodes en het Bambu Lab-account worden verwijderd en je krijgt een nieuwe sleutel met nieuwe herstelwoorden. Printers en alle andere gegevens blijven; je vult de toegangscodes opnieuw in en logt opnieuw in. Dit kan niet ongedaan worden gemaakt.",
+  "reset.confirmLabel": "Typ RESET om te bevestigen",
+  "reset.submit": "Geheimen verwijderen en opnieuw beginnen"
 }

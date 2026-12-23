@@ -43,6 +43,10 @@ docker run -d --name filamentry -p 8484:8484 \
 
 Open http://<unraid-ip>:8484. On first start Filamentry creates an encryption key in the keys volume and shows 12 recovery words once. Store them in your password manager.
 
+Open it by IP address. To use a host name (for example behind a reverse proxy), add it with `-e ALLOWED_HOSTS=filamentry.example.com`; other names are refused, which protects the API against DNS rebinding.
+
+If the key file and the recovery words are both lost, the unlock screen offers a reset: stored access codes and the Bambu Lab account are removed, a new key and new words are made, and everything else stays.
+
 The keys volume must be backed up separately from the data volume, together with the recovery words. Anyone with both can read the stored access codes and tokens; without the key or the words, they cannot be read by anyone, including you.
 
 ## Development

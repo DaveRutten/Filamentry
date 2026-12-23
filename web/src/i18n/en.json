@@ -197,5 +197,9 @@
   "bambu.token.field": "Token",
   "bambu.token.ph": "Paste the token value",
   "bambu.token.note": "Filamentry checks the token with Bambu Lab, then stores it encrypted. Your password is not needed. When the token expires you paste a new one. Whether the website token works for every API call is still to verify.",
-  "bambu.token.submit": "Use this token"
+  "bambu.token.submit": "Use this token",
+  "reset.title": "Lost the key and the recovery words?",
+  "reset.body": "You can start over. The stored access codes and the Bambu Lab account are removed, and you get a new key with new recovery words. Printers and all other data stay; you enter the access codes and sign in again. This cannot be undone.",
+  "reset.confirmLabel": "Type RESET to confirm",
+  "reset.submit": "Remove secrets and start over"
 }

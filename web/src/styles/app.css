@@ -114,3 +114,6 @@ dl.kv dd { margin: 0; overflow-wrap: anywhere; }
 .token-login > summary { cursor: pointer; font-weight: 500; color: var(--accent-ink, var(--accent)); list-style-position: inside; }
 .token-login > .stack { margin-top: var(--space-3); }
 .token-login .steps { margin: 0; padding-left: 1.25rem; display: grid; gap: 4px; }
+.reset-secrets { border-top: 1px solid var(--line); padding-top: var(--space-3); }
+.reset-secrets > summary { cursor: pointer; font-weight: 500; color: var(--muted); }
+.reset-secrets > .stack { margin-top: var(--space-3); }

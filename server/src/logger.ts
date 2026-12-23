@@ -12,6 +12,10 @@ export const REDACT_PATHS = [
   "*.accessCode",
   "*.code",
   "*.authorization",
+  "*.*.password",
+  "*.*.accessToken",
+  "*.*.token",
+  "*.*.accessCode",
   "req.headers.authorization",
 ];
 

@@ -21,6 +21,17 @@ export class Repo {
     this.db.insert(meta).values({ key, value }).onConflictDoUpdate({ target: meta.key, set: { value } }).run();
   }
 
+  /** Drops every encrypted value and the key bookkeeping. Printers and other data stay. */
+  wipeSecrets(): void {
+    this.db.transaction((tx) => {
+      tx.update(printers).set({ accessCode: "" }).run();
+      tx.delete(bambuAccount).run();
+      tx.delete(keyWrap).run();
+      tx.delete(meta).where(eq(meta.key, "key_check")).run();
+      tx.delete(meta).where(eq(meta.key, "recovery_acked")).run();
+    });
+  }
+
   getKeyWrap(): KeyWrap | null {
     const r = this.db.select().from(keyWrap).where(eq(keyWrap.id, 1)).get();
     return r ? { version: r.version, salt: r.salt, nonce: r.nonce, ciphertext: r.ciphertext, tag: r.tag } : null;

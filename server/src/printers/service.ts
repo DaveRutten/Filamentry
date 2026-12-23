@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import { randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
 import type { KeyService } from "../crypto/keystate.js";
@@ -143,11 +144,12 @@ export class PrinterService extends EventEmitter {
       if (!row.host) throw new PrinterConfigError("This printer has no IP address");
       const code = this.decryptCode(row);
       if (!code) throw new PrinterConfigError("This printer has no access code");
-      return { url: `mqtts://${row.host}:8883`, username: "bblp", password: code, serial: row.serial };
+      const h = isIP(row.host) === 6 ? `[${row.host}]` : row.host;
+      return { url: `mqtts://${h}:8883`, username: "bblp", password: code, serial: row.serial, tlsInsecure: true };
     }
     const c = this.cloudCredentials();
     if (!c) throw new PrinterConfigError("Log in to your Bambu Lab account first");
-    return { url: `mqtts://${MQTT_HOST[c.region]}:8883`, username: `u_${c.uid}`, password: c.token, serial: row.serial };
+    return { url: `mqtts://${MQTT_HOST[c.region]}:8883`, username: `u_${c.uid}`, password: c.token, serial: row.serial, tlsInsecure: false };
   }
 
   connect(id: string): PrinterSnapshot {

@@ -11,6 +11,7 @@ import type { KeyService } from "../crypto/keystate.js";
 import type { DbHandle } from "../db/index.js";
 import type { Repo } from "../db/repo.js";
 import { ftpsTest } from "../printers/ftps.js";
+import { hostAllowed, hostName, printerHostProblem } from "./hosts.js";
 import { PrinterConfigError, PrinterNotFound, PrinterService } from "../printers/service.js";
 import type { PrinterSnapshot } from "../printers/runtime.js";
 
@@ -25,7 +26,17 @@ export interface AppDeps {
 }
 
 const serial = z.string().trim().regex(/^[A-Za-z0-9]{6,32}$/, "Serial number: letters and digits only");
-const host = z.string().trim().min(1).max(253).regex(/^[A-Za-z0-9.\-:]+$/, "Use an IP address or host name");
+const host = z
+  .string()
+  .trim()
+  .min(1)
+  .max(253)
+  .superRefine((v, ctx) => {
+    const problem = printerHostProblem(v);
+    if (problem) ctx.addIssue({ code: "custom", message: problem });
+  });
+const MAX_EVENT_STREAMS = 16;
+const UNLOCK_GAP_MS = 2_000;
 const printerBody = z.object({
   name: z.string().trim().min(1).max(80),
   host: host.optional().or(z.literal("")),
@@ -53,10 +64,30 @@ export function buildApp(deps: AppDeps) {
     return reply.code(500).send({ error: "Something went wrong on the server" });
   });
 
-  // Guards: lock state and CSRF header.
+  let streams = 0;
+  const open = new Set<import("node:http").ServerResponse>();
+  app.addHook("onClose", async () => {
+    for (const r of open) r.end();
+  });
+  let lastFailedUnlock = 0;
+
+  // Guards: host (DNS rebinding), origin, CSRF header, lock state.
   app.addHook("onRequest", async (req, reply) => {
     const url = req.url.split("?")[0] ?? "";
     if (!url.startsWith("/api/")) return;
+    if (!hostAllowed(req.headers.host, config.allowedHosts)) {
+      return reply.code(421).send({ error: "This host name is not allowed. Add it to ALLOWED_HOSTS.", code: "host_not_allowed" });
+    }
+    const origin = req.headers.origin;
+    if (origin && origin !== "null") {
+      let originHost = "";
+      try {
+        originHost = new URL(origin).host;
+      } catch {
+        originHost = "";
+      }
+      if (hostName(originHost) !== hostName(req.headers.host ?? "")) return reply.code(403).send({ error: "Cross-origin request refused" });
+    }
     if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && req.headers["x-filamentry"] !== "1") {
       return reply.code(403).send({ error: "Missing X-Filamentry header" });
     }
@@ -82,8 +113,21 @@ export function buildApp(deps: AppDeps) {
     return { state: keys.state };
   });
   app.post("/api/setup/unlock", async (req, reply) => {
+    if (keys.state !== "locked") return reply.code(409).send({ error: "This installation is not locked." });
+    if (Date.now() - lastFailedUnlock < UNLOCK_GAP_MS) return reply.code(429).send({ error: "Wait a moment before trying again." });
     const { words } = z.object({ words: z.string().min(10).max(400) }).parse(req.body);
-    if (!keys.unlock(words)) return reply.code(400).send({ error: "These words do not unlock this installation." });
+    if (!keys.unlock(words)) {
+      lastFailedUnlock = Date.now();
+      return reply.code(400).send({ error: "These words do not unlock this installation." });
+    }
+    return { state: keys.state };
+  });
+
+  app.post("/api/setup/reset-secrets", async (req, reply) => {
+    if (keys.state !== "locked") return reply.code(409).send({ error: "Only a locked installation can be reset." });
+    z.object({ confirm: z.literal("RESET") }).parse(req.body);
+    keys.resetSecrets();
+    app.log.warn("stored secrets were reset: new key, access codes and Bambu account removed");
     return { state: keys.state };
   });
 
@@ -125,8 +169,11 @@ export function buildApp(deps: AppDeps) {
 
   // ---- events (SSE) ----
   app.get("/api/events", (req, reply) => {
+    if (streams >= MAX_EVENT_STREAMS) return reply.code(503).send({ error: "Too many open event streams" });
+    streams++;
     reply.hijack();
     const res = reply.raw;
+    open.add(res);
     res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive", "X-Accel-Buffering": "no" });
     const send = (snap: PrinterSnapshot) => res.write(`event: printer\ndata: ${JSON.stringify(snap)}\n\n`);
     res.write("retry: 3000\n\n");
@@ -135,6 +182,8 @@ export function buildApp(deps: AppDeps) {
     printers.on("change", onChange);
     const beat = setInterval(() => res.write(": keep-alive\n\n"), 25_000);
     req.raw.on("close", () => {
+      streams--;
+      open.delete(res);
       clearInterval(beat);
       printers.off("change", onChange);
     });

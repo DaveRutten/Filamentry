@@ -19,11 +19,25 @@ function setup() {
   const fake = new FakeClient();
   let opts: Record<string, unknown> = {};
   const rt = new PrinterRuntime("12345678-aaaa", ((_u: string, o: Record<string, unknown>) => { opts = o; return fake as unknown as MqttClient; }) as never);
-  rt.connect({ url: "mqtts://10.0.0.5:8883", username: "bblp", password: "12345678", serial: "SER123456" });
+  rt.connect({ url: "mqtts://10.0.0.5:8883", username: "bblp", password: "12345678", serial: "SER123456", tlsInsecure: true });
   return { fake, rt, opts: () => opts };
 }
 
 describe("PrinterRuntime", () => {
+  it("verifies the certificate for the cloud and hides secrets in raw messages", () => {
+    const fake = new FakeClient();
+    let opts: Record<string, unknown> = {};
+    const rt = new PrinterRuntime("cloud-1", ((_u: string, o: Record<string, unknown>) => { opts = o; return fake as unknown as MqttClient; }) as never);
+    rt.connect({ url: "mqtts://us.mqtt.bambulab.com:8883", username: "u_1", password: "tok", serial: "SER123456", tlsInsecure: false });
+    expect(opts.rejectUnauthorized).toBe(true);
+    fake.emit("connect");
+    fake.emit("message", "device/SER123456/report", Buffer.from(JSON.stringify({ print: { sn: "SER123456", ipcam: { rtsp_url: "rtsps://bblp:secret@10.0.0.5/streaming" }, net: { info: [{ ip: 1, mac: "aa:bb" }] } } })));
+    const raw = JSON.stringify(rt.messages(1));
+    expect(raw).not.toContain("secret");
+    expect(raw).not.toContain("aa:bb");
+    expect(raw).not.toContain("SER123456\"");
+  });
+
   it("subscribes, requests version and pushall on connect, then merges reports", () => {
     const { fake, rt, opts } = setup();
     expect(opts()).toMatchObject({ username: "bblp", rejectUnauthorized: false });

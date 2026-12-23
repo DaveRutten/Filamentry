@@ -16,6 +16,8 @@ export interface MqttTarget {
   username: string;
   password: string;
   serial: string;
+  /** Only for the printer itself on the LAN: it uses a self-signed certificate. The cloud is always verified. */
+  tlsInsecure: boolean;
 }
 
 export interface PrinterSnapshot {
@@ -27,7 +29,7 @@ export interface PrinterSnapshot {
 }
 
 export const RING_SIZE = 200;
-const HIDDEN = new Set(["sn"]);
+const HIDDEN = new Set(["sn", "access_code", "dev_access_code", "password", "token", "rtsp_url", "url", "ssid", "mac"]);
 
 function hide(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(hide);
@@ -69,12 +71,12 @@ export class PrinterRuntime extends EventEmitter {
   connect(target: MqttTarget): void {
     this.disconnect(false);
     this.setStatus("connecting", null);
-    // TODO(to verify): pin Bambu's CA instead of accepting any certificate; the printer's cert is self-signed.
+    // LAN: the printer's certificate is self-signed (TODO to verify: pin Bambu's printer CA). Cloud: normal CA check.
     const client = this.connectFn(target.url, {
       username: target.username,
       password: target.password,
       clientId: `filamentry_${this.id.slice(0, 8)}_${Math.random().toString(16).slice(2, 8)}`,
-      rejectUnauthorized: false,
+      rejectUnauthorized: !target.tlsInsecure,
       connectTimeout: 10_000,
       reconnectPeriod: 5_000,
       keepalive: 30,

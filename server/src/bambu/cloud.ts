@@ -52,6 +52,9 @@ export class CloudError extends Error {
   }
 }
 
+const WRONG_CODE = /incorrect|invalid|wrong/i;
+const WRONG_CODE_MESSAGE = "The authenticator code was not accepted. Wait for a new code and try again";
+
 /** Bambu Lab's website sits behind a Cloudflare bot check. Filamentry does not try to get past it. */
 export class BotCheckError extends CloudError {
   readonly code = "bot_check";
@@ -288,9 +291,7 @@ export class BambuCloud {
       const api = await this.post(region, "/v1/user-service/user/tfa/login", { tfaKey, tfaCode });
       const token = this.tokenFrom(api.res, api.body);
       if (api.res.ok && token) return { status: "ok", accessToken: token, expiresIn: n(api.body.expiresIn) };
-      if (api.res.status === 400 && /incorrect|invalid|wrong/i.test(api.text)) {
-        throw new CloudError("The authenticator code was not accepted. Wait for a new code and try again", 400);
-      }
+      if (api.res.status === 400 && WRONG_CODE.test(api.text)) throw new CloudError(WRONG_CODE_MESSAGE, 400);
     } catch (e) {
       if (e instanceof BotCheckError || (e instanceof CloudError && e.status === 400)) throw e;
       /* not reachable or not this route: try the website */
@@ -325,7 +326,7 @@ export class BambuCloud {
     if (isBotCheck(res, text)) throw new BotCheckError(res.status);
     const token = this.tokenFrom(res, body);
     if (res.ok && token) return { status: "ok", accessToken: token, expiresIn: n(body.expiresIn) };
-    if (res.status === 400 && /incorrect/i.test(text)) throw new CloudError("The authenticator code was not accepted. Wait for a new code and try again", 400);
+    if (res.status === 400 && WRONG_CODE.test(text)) throw new CloudError(WRONG_CODE_MESSAGE, 400);
     throw new CloudError(`Two-step code was not accepted (HTTP ${res.status})`, res.status, sanitizeExcerpt(text));
   }
 

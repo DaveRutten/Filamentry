@@ -118,7 +118,41 @@ export function UnlockScreen({ onDone }: { onDone: () => void }) {
         <div className="row end">
           <button type="submit" className="btn" disabled={count !== 12 || busy}>{t("unlock.submit")}</button>
         </div>
+        <ResetSecrets onDone={onDone} />
       </form>
     </div>
+  );
+}
+
+function ResetSecrets({ onDone }: { onDone: () => void }) {
+  const [confirm, setConfirm] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const reset = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.post("/api/setup/reset-secrets", { confirm });
+      onDone();
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <details className="reset-secrets">
+      <summary>{t("reset.title")}</summary>
+      <div className="stack tight">
+        <p className="small">{t("reset.body")}</p>
+        <label className="field narrow"><span>{t("reset.confirmLabel")}</span>
+          <input className="input mono" value={confirm} autoComplete="off" spellCheck={false} onChange={(e) => setConfirm(e.target.value)} />
+        </label>
+        {error ? <div className="notice warn" role="alert">{error}</div> : null}
+        <div className="row end">
+          <button type="button" className="btn attention" disabled={confirm !== "RESET" || busy} onClick={() => void reset()}>{t("reset.submit")}</button>
+        </div>
+      </div>
+    </details>
   );
 }

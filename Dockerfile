@@ -28,8 +28,9 @@ COPY --from=build /app/server/package.json server/package.json
 COPY --from=build /app/server/dist server/dist
 COPY --from=build /app/server/drizzle server/drizzle
 COPY --from=build /app/web/dist web/dist
-# World-writable so it also runs as `--user 99:100` (Unraid nobody:users) or any other uid.
-RUN mkdir -p /data /keys && chmod 0777 /data /keys
+# Writable for any uid (Unraid runs it as `--user 99:100`), with the sticky bit so one user
+# cannot delete or replace another user's files, such as master.key. Bind mounts keep the host's permissions.
+RUN mkdir -p /data /keys && chmod 1777 /data /keys
 USER node
 EXPOSE 8484
 VOLUME ["/data", "/keys"]

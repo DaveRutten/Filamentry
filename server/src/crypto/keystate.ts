@@ -120,6 +120,24 @@ export class KeyService {
     return true;
   }
 
+  /**
+   * Last resort when the key file and the recovery words are both lost: forget every stored
+   * secret (access codes, Bambu account), make a new key and new words. Other data stays.
+   */
+  resetSecrets(): void {
+    if (!this.locked) throw new Error("Only a locked installation can be reset");
+    this.repo.wipeSecrets();
+    try {
+      fs.rmSync(this.keyPath, { force: true });
+    } catch {
+      /* a read-only or missing file is replaced below */
+    }
+    this.key = null;
+    this.pendingWords = null;
+    this.locked = false;
+    this.init();
+  }
+
   get isUnlocked(): boolean {
     return this.key !== null;
   }

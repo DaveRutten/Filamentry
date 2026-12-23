@@ -8,6 +8,8 @@ export interface Config {
   logLevel: string;
   version: string;
   webDir: string | null;
+  /** Extra host names the web interface may be reached on (besides IP addresses and localhost). */
+  allowedHosts: string[];
 }
 
 export const VERSION = "0.1.0-dev";
@@ -26,6 +28,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     logLevel: env.LOG_LEVEL ?? "info",
     version: VERSION,
     webDir: env.WEB_DIR ?? null,
+    allowedHosts: (env.ALLOWED_HOSTS ?? "").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean),
   };
 }
 
