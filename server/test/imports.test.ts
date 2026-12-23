@@ -13,7 +13,7 @@ import { fetchSpoolman, ImportSourceError, mapSpoolman } from "../src/imports/sp
 import { InventoryService } from "../src/inventory/service.js";
 import { createLogger } from "../src/logger.js";
 import { PrinterService } from "../src/printers/service.js";
-import { makeEnv } from "./helpers.js";
+import { makeEnv, signIn } from "./helpers.js";
 
 const H = { "x-filamentry": "1" };
 const catalog = new CatalogService(null);
@@ -29,6 +29,7 @@ function boot() {
   const inv = new InventoryService(env.repo, printers);
   const imports = new ImportService(env.repo, inv, catalog);
   const app = buildApp({ config, logger, keys: env.keys, repo: env.repo, db: env.handle, printers, bambu, inventory: inv, catalog, imports });
+  signIn(app, env.repo);
   return { env, app, inv, imports };
 }
 
@@ -414,6 +415,7 @@ describe("import API", () => {
     const config = { ...loadConfig({ DATA_DIR: env.dir, KEY_DIR: env.keyDir }), webDir: path.join(env.dir, "none") };
     const printers = new PrinterService(env.repo, k2);
     const app = buildApp({ config, logger, keys: k2, repo: env.repo, db: env.handle, printers, bambu: new BambuService(env.repo, k2, createBambuCloud(logger), printers) });
+    signIn(app, env.repo);
     expect((await app.inject("/api/imports")).statusCode).toBe(423);
     expect((await app.inject({ method: "POST", url: "/api/imports/text", headers: H, payload: { text: "x" } })).statusCode).toBe(423);
     expect((await app.inject("/api/catalog/search?q=pla")).statusCode).toBe(423);

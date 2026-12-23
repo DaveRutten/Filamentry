@@ -17,7 +17,7 @@ import { computeRemaining, isLow, percentOf } from "../src/inventory/weights.js"
 import { createLogger } from "../src/logger.js";
 import { PrinterService } from "../src/printers/service.js";
 import type { PrinterSnapshot } from "../src/printers/runtime.js";
-import { makeEnv, tmpDir } from "./helpers.js";
+import { makeEnv, signIn, tmpDir } from "./helpers.js";
 
 const H = { "x-filamentry": "1" };
 const fixture = (n: string) => JSON.parse(fs.readFileSync(new URL(`./fixtures/${n}`, import.meta.url), "utf8")) as Record<string, unknown>;
@@ -34,6 +34,7 @@ function boot() {
   const printers = new PrinterService(env.repo, env.keys);
   const bambu = new BambuService(env.repo, env.keys, createBambuCloud(logger), printers);
   const app = buildApp({ config, logger, keys: env.keys, repo: env.repo, db: env.handle, printers, bambu });
+  signIn(app, env.repo);
   const printer = printers.create({ name: "X1C workshop", host: "10.0.0.5", serial: "01S00A000000000", accessCode: "87654321", connection: "lan" });
   // Replace the live state with the fixture, without a real MQTT connection.
   printers.snapshot = (id: string) => snapshotOf(id);
@@ -330,6 +331,7 @@ describe("inventory api", () => {
     const config = { ...loadConfig({ DATA_DIR: env.dir, KEY_DIR: env.keyDir }), webDir: path.join(env.dir, "none") };
     const printers = new PrinterService(env.repo, k2);
     const app = buildApp({ config, logger, keys: k2, repo: env.repo, db: env.handle, printers, bambu: new BambuService(env.repo, k2, createBambuCloud(logger), printers) });
+    signIn(app, env.repo);
     for (const url of ["/api/spools", "/api/locations", "/api/inventory/summary", "/api/inventory/ams-candidates"]) {
       expect((await app.inject(url)).statusCode, url).toBe(423);
     }

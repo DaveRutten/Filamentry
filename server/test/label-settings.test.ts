@@ -6,7 +6,7 @@ import { buildApp, createBambuCloud } from "../src/http/app.js";
 import { createLogger } from "../src/logger.js";
 import { PrinterService } from "../src/printers/service.js";
 import { LABEL_DEFAULTS, normalizeBaseUrl } from "../src/settings/labels.js";
-import { makeEnv } from "./helpers.js";
+import { makeEnv, signIn } from "./helpers.js";
 
 function boot() {
   const env = makeEnv();
@@ -16,7 +16,9 @@ function boot() {
   const config = { ...loadConfig({ DATA_DIR: env.dir, KEY_DIR: env.keyDir }), webDir: path.join(env.dir, "none") };
   const printers = new PrinterService(env.repo, env.keys);
   const bambu = new BambuService(env.repo, env.keys, createBambuCloud(logger), printers);
-  return { env, app: buildApp({ config, logger, keys: env.keys, repo: env.repo, db: env.handle, printers, bambu }) };
+  const app = buildApp({ config, logger, keys: env.keys, repo: env.repo, db: env.handle, printers, bambu });
+  signIn(app, env.repo);
+  return { env, app };
 }
 const H = { "x-filamentry": "1" };
 const put = (app: ReturnType<typeof boot>["app"], payload: unknown) => app.inject({ method: "PUT", url: "/api/settings/labels", headers: H, payload: payload as object });

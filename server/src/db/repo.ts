@@ -1,6 +1,6 @@
-import { and, asc, count, desc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, lt, lte, ne, sql } from "drizzle-orm";
 import type { Db } from "./index.js";
-import { bambuAccount, filaments, importLines, imports, keyWrap, locations, manufacturers, meta, printJobs, printUsage, printers, slotAssignments, spoolEvents, spools, type UsageStatus } from "./schema.js";
+import { authSettings, bambuAccount, filaments, importLines, imports, keyWrap, locations, manufacturers, meta, printJobs, printUsage, printers, sessions, slotAssignments, spoolEvents, spools, users, type UsageStatus } from "./schema.js";
 import type { KeyWrap } from "../crypto/secrets.js";
 
 export type PrinterRow = typeof printers.$inferSelect;
@@ -15,6 +15,9 @@ export type PrintJobRow = typeof printJobs.$inferSelect;
 export type PrintUsageRow = typeof printUsage.$inferSelect;
 export type ImportRow = typeof imports.$inferSelect;
 export type ImportLineRow = typeof importLines.$inferSelect;
+export type UserRow = typeof users.$inferSelect;
+export type SessionRow = typeof sessions.$inferSelect;
+export type AuthSettingsRow = typeof authSettings.$inferSelect;
 
 /** A spool with everything the inventory service needs to compute its view. */
 export interface SpoolJoined {
@@ -451,5 +454,82 @@ export class Repo {
 
   countDraftLines(importId: string): number {
     return this.db.select({ n: count() }).from(importLines).where(and(eq(importLines.importId, importId), eq(importLines.status, "draft"))).get()?.n ?? 0;
+  }
+
+  // ---- sign-in ----
+
+  countUsers(): number {
+    return this.db.select({ n: count() }).from(users).get()?.n ?? 0;
+  }
+
+  getUser(id: string): UserRow | null {
+    return this.db.select().from(users).where(eq(users.id, id)).get() ?? null;
+  }
+
+  getUserByName(username: string): UserRow | null {
+    return this.db.select().from(users).where(eq(users.username, username)).get() ?? null;
+  }
+
+  /** The first user, or null. Single-user installs only have this one. */
+  firstUser(): UserRow | null {
+    return this.db.select().from(users).orderBy(asc(users.createdAt)).limit(1).get() ?? null;
+  }
+
+  /** Inserts the user only while the table is empty. Returns false when someone else got there first. */
+  insertFirstUser(row: UserRow): boolean {
+    return this.db.transaction((tx) => {
+      const n = tx.select({ n: count() }).from(users).get()?.n ?? 0;
+      if (n > 0) return false;
+      tx.insert(users).values(row).run();
+      return true;
+    });
+  }
+
+  updateUser(id: string, patch: Partial<Omit<UserRow, "id">>): void {
+    this.db.update(users).set(patch).where(eq(users.id, id)).run();
+  }
+
+  insertSession(row: SessionRow): void {
+    this.db.insert(sessions).values(row).run();
+  }
+
+  getSessionByHash(tokenHash: string): SessionRow | null {
+    return this.db.select().from(sessions).where(eq(sessions.tokenHash, tokenHash)).get() ?? null;
+  }
+
+  getSession(id: string): SessionRow | null {
+    return this.db.select().from(sessions).where(eq(sessions.id, id)).get() ?? null;
+  }
+
+  listSessions(userId: string): SessionRow[] {
+    return this.db.select().from(sessions).where(eq(sessions.userId, userId)).orderBy(desc(sessions.lastSeenAt)).all();
+  }
+
+  touchSession(id: string, lastSeenAt: number, expiresAt: number): void {
+    this.db.update(sessions).set({ lastSeenAt, expiresAt }).where(eq(sessions.id, id)).run();
+  }
+
+  deleteSession(userId: string, id: string): boolean {
+    return this.db.delete(sessions).where(and(eq(sessions.userId, userId), eq(sessions.id, id))).run().changes > 0;
+  }
+
+  deleteOtherSessions(userId: string, keepId: string): number {
+    return this.db.delete(sessions).where(and(eq(sessions.userId, userId), ne(sessions.id, keepId))).run().changes;
+  }
+
+  deleteExpiredSessions(now: number): void {
+    this.db.delete(sessions).where(lt(sessions.expiresAt, now)).run();
+  }
+
+  getAuthSettings(): AuthSettingsRow {
+    const r = this.db.select().from(authSettings).where(eq(authSettings.id, 1)).get();
+    if (r) return r;
+    this.db.insert(authSettings).values({ id: 1 }).onConflictDoNothing().run();
+    return this.db.select().from(authSettings).where(eq(authSettings.id, 1)).get()!;
+  }
+
+  updateAuthSettings(patch: Partial<Omit<AuthSettingsRow, "id">>): void {
+    this.getAuthSettings();
+    this.db.update(authSettings).set(patch).where(eq(authSettings.id, 1)).run();
   }
 }

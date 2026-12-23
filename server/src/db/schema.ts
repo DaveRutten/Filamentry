@@ -289,6 +289,21 @@ export const imports = sqliteTable("imports", {
   updatedAt: integer("updated_at").notNull(),
 });
 
+// ---- sign-in ----
+
+/** The one admin user. Single-user for now; the table shape allows more later. */
+export const users = sqliteTable("users", {
+  id: text("id").primaryKey(),
+  username: text("username").notNull().unique(),
+  displayName: text("display_name").notNull(),
+  passwordHash: text("password_hash").notNull(), // scrypt$N$r$p$salt$hash, parameters stored with the hash
+  oidcIssuer: text("oidc_issuer"),
+  oidcSub: text("oidc_sub"),
+  oidcLinkedAt: integer("oidc_linked_at"),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+});
+
 export const LINE_STATUSES = ["draft", "confirmed", "discarded"] as const;
 export type LineStatus = (typeof LINE_STATUSES)[number];
 export const CONFIDENCES = ["sure", "check"] as const;
@@ -318,3 +333,32 @@ export const importLines = sqliteTable(
   },
   (t) => [index("import_lines_import").on(t.importId, t.position)],
 );
+
+/** Browser sessions. Only a SHA-256 of the cookie token is stored. */
+export const sessions = sqliteTable(
+  "sessions",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    createdAt: integer("created_at").notNull(),
+    lastSeenAt: integer("last_seen_at").notNull(),
+    expiresAt: integer("expires_at").notNull(),
+    userAgent: text("user_agent").notNull().default(""),
+    ip: text("ip").notNull().default(""),
+    method: text("method", { enum: ["password", "oidc", "setup"] }).notNull().default("password"),
+  },
+  (t) => [index("sessions_user_idx").on(t.userId)],
+);
+
+/** Single row (id = 1): password login mode and the optional OpenID Connect provider. */
+export const authSettings = sqliteTable("auth_settings", {
+  id: integer("id").primaryKey(),
+  passwordMode: text("password_mode", { enum: ["always", "lan", "off"] }).notNull().default("always"),
+  oidcIssuer: text("oidc_issuer").notNull().default(""),
+  oidcClientId: text("oidc_client_id").notNull().default(""),
+  oidcClientSecret: text("oidc_client_secret").notNull().default(""), // encrypted
+  oidcLabel: text("oidc_label").notNull().default("Pocket ID"),
+  /** Set after a complete OIDC sign-in or link worked once. Needed before password login can be turned off. */
+  oidcVerifiedAt: integer("oidc_verified_at"),
+});

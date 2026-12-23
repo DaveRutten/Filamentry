@@ -17,6 +17,20 @@ export const REDACT_PATHS = [
   "*.*.token",
   "*.*.accessCode",
   "req.headers.authorization",
+  "req.headers.cookie",
+  "res.headers[\"set-cookie\"]",
+  "clientSecret",
+  "currentPassword",
+  "newPassword",
+  "current",
+  "next",
+  "*.clientSecret",
+  "*.currentPassword",
+  "*.newPassword",
+  "*.current",
+  "*.next",
+  "*.oidc.clientSecret",
+  "*.cookie",
 ];
 
 export function createLogger(level: string, stream?: DestinationStream): Logger {

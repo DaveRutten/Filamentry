@@ -6,7 +6,7 @@ import { buildApp, createBambuCloud } from "../src/http/app.js";
 import { BambuService } from "../src/bambu/service.js";
 import { PrinterService } from "../src/printers/service.js";
 import { createLogger } from "../src/logger.js";
-import { makeEnv } from "./helpers.js";
+import { makeEnv, signIn } from "./helpers.js";
 
 function boot() {
   const env = makeEnv();
@@ -16,6 +16,7 @@ function boot() {
   const printers = new PrinterService(env.repo, env.keys);
   const bambu = new BambuService(env.repo, env.keys, createBambuCloud(logger), printers);
   const app = buildApp({ config, logger, keys: env.keys, repo: env.repo, db: env.handle, printers, bambu });
+  signIn(app, env.repo);
   return { env, app };
 }
 const H = { "x-filamentry": "1" };
@@ -65,6 +66,7 @@ describe("api", () => {
     const config = { ...loadConfig({ DATA_DIR: env.dir, KEY_DIR: env.keyDir }), webDir: path.join(env.dir, "none") };
     const printers = new PrinterService(env.repo, k2);
     const app2 = buildApp({ config, logger, keys: k2, repo: env.repo, db: env.handle, printers, bambu: new BambuService(env.repo, k2, createBambuCloud(logger), printers) });
+    signIn(app2, env.repo);
     void app;
     expect((await app2.inject("/api/health")).json().state).toBe("locked");
     expect((await app2.inject("/api/printers")).statusCode).toBe(423);
@@ -98,6 +100,7 @@ describe("api", () => {
     const config = { ...loadConfig({ DATA_DIR: env.dir, KEY_DIR: env.keyDir, ALLOWED_HOSTS: "Filamentry.example.com" }), webDir: path.join(env.dir, "none") };
     const printers = new PrinterService(env.repo, env.keys);
     const app = buildApp({ config, logger, keys: env.keys, repo: env.repo, db: env.handle, printers, bambu: new BambuService(env.repo, env.keys, createBambuCloud(logger), printers) });
+    signIn(app, env.repo);
     expect((await app.inject({ url: "/api/health", headers: { host: "filamentry.example.com" } })).statusCode).toBe(200);
   });
 
@@ -125,6 +128,7 @@ describe("api", () => {
     const config = { ...loadConfig({ DATA_DIR: env.dir, KEY_DIR: env.keyDir }), webDir: path.join(env.dir, "none") };
     const printers = new PrinterService(env.repo, k2);
     const app2 = buildApp({ config, logger, keys: k2, repo: env.repo, db: env.handle, printers, bambu: new BambuService(env.repo, k2, createBambuCloud(logger), printers) });
+    signIn(app2, env.repo);
     expect((await app2.inject({ method: "POST", url: "/api/setup/reset-secrets", headers: H, payload: { confirm: "reset" } })).statusCode).toBe(400);
     const r = await app2.inject({ method: "POST", url: "/api/setup/reset-secrets", headers: H, payload: { confirm: "RESET" } });
     expect(r.json().state).toBe("new");

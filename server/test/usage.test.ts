@@ -20,7 +20,7 @@ import { deltaE, materialFamily } from "../src/usage/colors.js";
 import { UsageService } from "../src/usage/index.js";
 import { JobService, normalizeAms, type CloudSource } from "../src/usage/jobs.js";
 import { suggestSpools } from "../src/usage/slots.js";
-import { makeEnv, tmpDir } from "./helpers.js";
+import { makeEnv, signIn, tmpDir } from "./helpers.js";
 
 const H = { "x-filamentry": "1" };
 const T0 = Date.parse("2026-12-23T10:00:00Z");
@@ -801,6 +801,7 @@ describe("api", () => {
     const config = { ...loadConfig({ DATA_DIR: t.env.dir, KEY_DIR: t.env.keyDir }), webDir: path.join(t.env.dir, "none") };
     const bambu = new BambuService(t.env.repo, t.env.keys, createBambuCloud(logger), t.service);
     const server = buildApp({ config, logger, keys: t.env.keys, repo: t.env.repo, db: t.env.handle, printers: t.service, bambu, inventory: t.inv, usage: t.usage });
+    signIn(server, t.env.repo);
     return { ...t, server, logger, config };
   }
 
@@ -853,6 +854,7 @@ describe("api", () => {
     locked.init();
     const bambu = new BambuService(t.env.repo, locked, createBambuCloud(t.logger), t.service);
     const server = buildApp({ config: t.config, logger: t.logger, keys: locked, repo: t.env.repo, db: t.env.handle, printers: t.service, bambu, inventory: t.inv, usage: t.usage });
+    signIn(server, t.env.repo);
     for (const url of ["/api/jobs", "/api/slots", `/api/printers/${t.printer.id}/slots`]) {
       expect((await server.inject(url)).statusCode, url).toBe(423);
     }

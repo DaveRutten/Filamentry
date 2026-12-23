@@ -1,5 +1,8 @@
+/** Fired when the server says the session is gone (signed out elsewhere, expired, revoked). */
+export const UNAUTH_EVENT = "filamentry:unauthenticated";
+
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number, readonly code?: string, readonly excerpt?: string | null, readonly httpStatus?: number | null) {
+  constructor(message: string, readonly status: number, readonly code?: string, readonly excerpt?: string | null, readonly httpStatus?: number | null, readonly retryAfter?: number) {
     super(message);
   }
 }
@@ -22,8 +25,9 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
     data = null;
   }
   if (!res.ok) {
-    const d = (data ?? {}) as { error?: string; code?: string; excerpt?: string | null; status?: number | null };
-    throw new ApiError(d.error ?? `HTTP ${res.status}`, res.status, d.code, d.excerpt, d.status);
+    const d = (data ?? {}) as { error?: string; code?: string; excerpt?: string | null; status?: number | null; retryAfter?: number };
+    if (res.status === 401 && d.code === "unauthenticated") window.dispatchEvent(new Event(UNAUTH_EVENT));
+    throw new ApiError(d.error ?? `HTTP ${res.status}`, res.status, d.code, d.excerpt, d.status, d.retryAfter);
   }
   return data as T;
 }
