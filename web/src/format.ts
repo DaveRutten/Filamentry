@@ -12,6 +12,14 @@ export function fmtDateTime(value: string | number | null | undefined, loc: stri
   return new Intl.DateTimeFormat(loc, { dateStyle: "medium", timeStyle: "short" }).format(d);
 }
 
+/** "2026-12-23" (a calendar date without time) in the locale's medium style. */
+export function fmtDate(iso: string | null | undefined, loc: string = locale): string {
+  if (!iso) return "–";
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!m) return iso;
+  return new Intl.DateTimeFormat(loc, { dateStyle: "medium" }).format(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+}
+
 /** Seconds to "1 h 05 min" style, locale neutral units. */
 export function fmtDuration(seconds: number | null | undefined, loc: string = locale): string {
   if (seconds === null || seconds === undefined || !Number.isFinite(seconds)) return "–";
@@ -40,11 +48,10 @@ export function hexColor(c: string | null | undefined): string | null {
   return m ? `#${m[1]!.toLowerCase()}` : null;
 }
 
-/** Hard-stop gradient so a multi-colour spool shows as split swatch. */
+/** Multi-colour spool: the colours flow into each other, like the filament itself. */
 export function swatchBackground(color: string | null, cols: string[]): string | undefined {
   const list = (cols.length > 1 ? cols : color ? [color] : []).map(hexColor).filter((x): x is string => x !== null);
   if (list.length === 0) return undefined;
   if (list.length === 1) return list[0];
-  const step = 100 / list.length;
-  return `linear-gradient(90deg, ${list.map((c, i) => `${c} ${i * step}% ${(i + 1) * step}%`).join(", ")})`;
+  return `linear-gradient(135deg, ${list.join(", ")})`;
 }

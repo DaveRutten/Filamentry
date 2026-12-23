@@ -4,6 +4,12 @@ All notable changes to Filamentry are documented here. The format follows [Keep 
 
 ## [Unreleased]
 
+- Inventory: manufacturers, filaments and spools with a code per spool (F-0001), colours, finish, status, location, purchase details and notes. Several identical spools can be added at once.
+- Add a spool straight from an AMS slot: material, colour, Bambu line, weight and RFID come from the printer. RFID spools in the AMS show which printer and slot they are in.
+- Remaining weight is kept as a history of events (added, weighed, adjusted, emptied). Weigh a spool on a scale and Filamentry subtracts the empty spool weight. A calculation below zero shows 0 and asks you to weigh the spool.
+- Inventory page with cards and a table, search, filters and grouping, a side panel per spool with its history, and managed locations (shelves, dry boxes).
+- Multi-colour and silk spools are drawn with a smooth colour gradient.
+- On a phone the menu is a tab bar at the bottom.
 - Connection test build: connect a Bambu Lab printer over LAN (MQTT) and see exactly what it sends, including AMS slots, colours, RFID and firmware, plus a raw message viewer.
 - FTPS test for the printer's file area (names, sizes and dates only).
 - Bambu Lab cloud account login (password, e-mail code or authenticator code) to inspect devices and print history with filament use per slot. The password is never stored.
