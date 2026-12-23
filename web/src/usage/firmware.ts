@@ -45,3 +45,15 @@ export function firmwareRows(modules: { name: string; swVer: string | null; hwVe
     });
   return rows.sort((a, b) => ORDER.indexOf(a.part) - ORDER.indexOf(b.part) || (a.unit ?? a.raw).localeCompare(b.unit ?? b.raw));
 }
+
+/** Product name of each AMS unit by its number, from the firmware modules ("n3f/0" is unit 0, an AMS 2 Pro). */
+export function amsFamilies(modules: { name: string }[]): Map<number, string> {
+  const out = new Map<number, string>();
+  for (const m of modules) {
+    const [family = "", idx] = m.name.trim().split("/");
+    const name = AMS_FAMILIES[family.toLowerCase()];
+    const n = Number(idx ?? "0");
+    if (name && Number.isFinite(n)) out.set(n, name);
+  }
+  return out;
+}

@@ -8,10 +8,9 @@ import type { InventorySummary, Spool } from "../inventory/types";
 import type { ImportSummary } from "../imports/types";
 import { spoolHash } from "../labels/link";
 import type { PrinterEntry } from "../store";
-import type { ConnStatus } from "../types";
-import { unitLetter } from "../usage/AmsPanel";
-import type { SlotView } from "../usage/types";
-import { useSlots } from "../usage/useSlots";
+import { AmsPanel } from "../usage/AmsPanel";
+import { lastPrintFor, printerModel } from "../usage/printerHelpers";
+import { PrintStatus } from "../usage/PrintStatus";
 import { lowRows, materialTotals, sealedSpools } from "./helpers";
 import type { Costs, RecentPrint } from "./types";
 
@@ -30,107 +29,24 @@ const More = ({ n, hash }: { n: number; hash: string }) => (n > 0 ? <a className
 
 // ---------------------------------------------------------------- printer and AMS
 
-const ACTIVE = new Set(["RUNNING", "PREPARE", "PAUSE"]);
-const connLabel: Record<ConnStatus, Key> = { connected: "status.connected", connecting: "status.connecting", disconnected: "status.disconnected", error: "status.error" };
 
-function SlotCell({ label, active, slot, tray }: { label: string; active: boolean; slot: SlotView | undefined; tray: PrinterEntry["snapshot"]["summary"]["ams"][number]["trays"][number] }) {
-  const spool = slot?.spool ?? null;
-  const empty = slot ? slot.empty : tray.empty || !tray.trayType;
-  const cls = `ov-slot${active ? " is-active" : ""}${empty ? " is-empty" : ""}`;
-  const head = (
-    <span className="ov-slot-top">
-      <span className="eyebrow">{label}</span>
-      {active ? <span className="ov-slot-live" title={t("printers.print.activeTray")} /> : null}
-    </span>
-  );
-  if (empty) return <div className={cls}>{head}<span className="ov-slot-art" /><span className="ov-slot-name muted">{t("printers.ams.empty")}</span><span className="ov-slot-g muted small">&nbsp;</span></div>;
-  if (!spool) {
-    const hex = hexColor(tray.color);
-    return (
-      <a className={`${cls} is-unknown`} href="#/printers" title={t("ov.machine.unknownSpool")}>
-        {head}
-        <span className="ov-slot-art"><i className="ov-dot" style={hex ? { background: hex } : undefined} /></span>
-        <span className="ov-slot-name">{tray.subBrands ?? tray.trayType ?? "–"}</span>
-        <span className="ov-slot-g muted small">{t("ov.machine.unknownSpool")}</span>
-      </a>
-    );
-  }
-  return (
-    <a className={cls} href={spoolHash(spool.code)} title={`${spool.code} · ${spool.colorName}`}>
-      {head}
-      <span className="ov-slot-art"><SpoolArt colors={spool.colors} finish={artFinish(spool.finish, spool.material)} fill={spool.percent / 100} size={48} label="" /></span>
-      <span className="ov-slot-name">{spool.colorName}</span>
-      <span className="ov-slot-g num small">{fmtGrams(spool.remaining)}</span>
-    </a>
-  );
-}
-
-function PrinterBlock({ printer }: { printer: PrinterEntry }) {
+function PrinterBlock({ printer, recent }: { printer: PrinterEntry; recent: RecentPrint[] | null }) {
   const { snapshot: snap } = printer;
   const s = snap.summary;
-  const { slots } = useSlots(printer.id, String(snap.lastMessageAt ?? 0));
-  const online = snap.status === "connected";
-  const printing = online && ACTIVE.has(s.gcodeState ?? "");
-  const paused = printing && s.gcodeState === "PAUSE";
-  const find = (amsId: number | null, slotId: number) => slots?.find((x) => x.amsId === amsId && x.slotId === slotId);
   const hasSlots = s.ams.length > 0 || !!s.externalSpool;
-  const pct = s.percent === null ? null : Math.max(0, Math.min(100, s.percent));
-  const state = !online ? t(connLabel[snap.status]) : paused ? t("ov.machine.paused") : printing ? t("ov.machine.printing") : t("ov.machine.idle");
-  const chip = !online ? (snap.status === "error" ? "chip warn" : "chip") : printing ? "chip live" : "chip ok";
-
   return (
     <div className="ov-printer">
-      <div className="ov-job">
-        <div className="ov-job-head">
-          <span className="ov-printer-name">{printer.name}</span>
-          <span className={chip}>{printing ? <span className="dot" /> : null}{state}</span>
-        </div>
-        {printing ? (
-          <>
-            <h3 className="ov-job-title" title={s.subtaskName ?? s.gcodeFile ?? undefined}>{s.subtaskName ?? s.gcodeFile ?? "–"}</h3>
-            <div className="ov-figs">
-              <div><div className="ov-fig num">{pct === null ? "–" : `${fmtNumber(pct, { maximumFractionDigits: 0 })}%`}</div><div className="muted small">{t("ov.machine.progress")}</div></div>
-              <div><div className="ov-fig num">{s.layer === null ? "–" : fmtNumber(s.layer, { maximumFractionDigits: 0 })}{s.totalLayers ? <span className="muted">/{fmtNumber(s.totalLayers, { maximumFractionDigits: 0 })}</span> : null}</div><div className="muted small">{t("ov.machine.layer")}</div></div>
-            </div>
-            <div className="ov-layers" role="progressbar" aria-label={t("ov.machine.progress")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct ?? undefined}><span style={{ width: `${pct ?? 0}%` }} /></div>
-          </>
-        ) : (
-          <p className="muted small ov-nojob">{online ? t("ov.machine.noJob") : snap.lastMessageAt && hasSlots ? t("ov.machine.stale") : t(connLabel[snap.status])}</p>
-        )}
-      </div>
-
+      <PrintStatus name={printer.name} model={printerModel(printer.serial)} snap={snap} last={lastPrintFor(printer.name, recent)} variant="tile" />
       <div className="ov-ams">
-        {!hasSlots ? <p className="muted small ov-nojob">{t("ov.machine.noSlots")}</p> : null}
-        {s.ams.length > 0 || s.externalSpool ? (
-          <div className="ov-units">
-            {s.ams.map((u) => (
-              <div key={u.id} className="ov-unit">
-                <div className="ov-unit-head">
-                  <span className="eyebrow">{t("printers.ams.unit", { n: unitLetter(u.id) })}</span>
-                  <span className="muted small num">{u.humidity !== null ? `${fmtNumber(u.humidity, { maximumFractionDigits: 0 })}%` : "–"} · {u.temp !== null ? `${fmtNumber(u.temp)} °C` : "–"}</span>
-                </div>
-                <div className="ov-slots">
-                  {u.trays.map((tr) => (
-                    <SlotCell key={tr.id} tray={tr} label={`${unitLetter(u.id)}${tr.id + 1}`} slot={find(u.id, tr.id)}
-                      active={online && s.trayNowKind === "ams" && s.trayNowAms === u.id && s.trayNowSlot === tr.id} />
-                  ))}
-                </div>
-              </div>
-            ))}
-            {s.externalSpool ? (
-              <div className="ov-unit is-ext">
-                <div className="ov-unit-head"><span className="eyebrow">{t("printers.ams.external")}</span></div>
-                <div className="ov-slots"><SlotCell tray={s.externalSpool} label="Ext" slot={find(null, 0)} active={online && s.trayNowKind === "external"} /></div>
-              </div>
-            ) : null}
-          </div>
-        ) : null}
+        {hasSlots
+          ? <AmsPanel printerId={printer.id} s={s} stamp={String(snap.lastMessageAt ?? 0)} online={snap.status === "connected"} readOnly />
+          : <p className="muted small ov-nojob">{t("ov.machine.noSlots")}</p>}
       </div>
     </div>
   );
 }
 
-export function MachineTile({ printers, loaded }: { printers: PrinterEntry[]; loaded: boolean }) {
+export function MachineTile({ printers, loaded, recent }: { printers: PrinterEntry[]; loaded: boolean; recent: RecentPrint[] | null }) {
   if (loaded && printers.length === 0) {
     return (
       <section className="panel ov-panel ov-none">
@@ -143,7 +59,7 @@ export function MachineTile({ printers, loaded }: { printers: PrinterEntry[]; lo
   }
   return (
     <section className="panel ov-panel ov-machine" aria-label={t("ov.tile.machine")}>
-      {!loaded ? <p className="muted small ov-empty">{t("app.loading")}</p> : printers.map((p) => <PrinterBlock key={p.id} printer={p} />)}
+      {!loaded ? <p className="muted small ov-empty">{t("app.loading")}</p> : printers.map((p) => <PrinterBlock key={p.id} printer={p} recent={recent} />)}
     </section>
   );
 }

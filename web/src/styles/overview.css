@@ -79,41 +79,9 @@
 .ov-printer { display: grid; grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); gap: var(--space-6); align-items: start; }
 .ov-printer + .ov-printer { margin-top: var(--space-5); padding-top: var(--space-5); border-top: 1px solid var(--line); }
 @container ovt (max-width: 820px) { .ov-printer { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); } }
-.ov-job { min-width: 0; }
-.ov-job-head { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
-.ov-printer-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.ov-job-head .chip { flex: none; }
-.ov-job-title { margin: var(--space-3) 0 var(--space-2); font-size: 19px; font-weight: 600; letter-spacing: var(--tracking-tight); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ov-figs { display: flex; gap: var(--space-6); }
-.ov-fig { font: 500 22px/1.2 var(--font-mono); letter-spacing: -0.02em; white-space: nowrap; }
-.ov-fig .muted { font-size: 15px; }
-.ov-layers { position: relative; height: 12px; margin-top: var(--space-3); border-radius: 3px; overflow: hidden; background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--ink) 14%, transparent) 0 2px, transparent 2px 5px); }
-.ov-layers > span { position: absolute; inset: 0 auto 0 0; background: repeating-linear-gradient(90deg, var(--accent) 0 2px, transparent 2px 5px); transition: width var(--dur-slow) var(--ease-out); }
 .ov-nojob { margin: var(--space-3) 0 0; }
 .ov-ams { min-width: 0; }
 .ov-ams > .ov-nojob { margin-top: 0; }
-.ov-units { display: flex; flex-wrap: wrap; gap: var(--space-3); min-width: 0; }
-.ov-unit { flex: 4 1 300px; min-width: 0; padding: 10px; border-radius: var(--radius-md); background: var(--surface-2); }
-.ov-unit.is-ext { flex: 1 1 110px; max-width: 170px; }
-.ov-unit-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); padding: 0 2px 8px; min-width: 0; white-space: nowrap; }
-.ov-unit-head .small { overflow: hidden; text-overflow: ellipsis; }
-.ov-slots { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
-@container ovt (max-width: 420px) {
-  .ov-slots { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ov-unit.is-ext { max-width: none; flex-basis: 100%; }
-}
-.ov-slot { position: relative; box-sizing: border-box; display: grid; justify-items: center; gap: 4px; min-width: 0; padding: 8px 6px 10px; border-radius: var(--radius-sm); background: var(--surface); color: inherit; text-decoration: none; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
-a.ov-slot:hover { box-shadow: var(--shadow-1); }
-a.ov-slot:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-ring); }
-.ov-slot.is-active { box-shadow: 0 0 0 2px var(--accent); }
-.ov-slot.is-empty { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
-.ov-slot-top { display: flex; align-items: center; justify-content: space-between; width: 100%; min-width: 0; }
-.ov-slot-live { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); animation: pulse 2s infinite; color: var(--ok); }
-.ov-slot-art { display: grid; place-items: center; width: 48px; height: 48px; }
-.ov-slot.is-empty .ov-slot-art { border-radius: 50%; border: 1px dashed var(--line-strong); box-sizing: border-box; width: 40px; height: 40px; margin: 4px 0; }
-.ov-slot-art .ov-dot { width: 34px; height: 34px; }
-.ov-slot-name, .ov-slot-g { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; }
-.ov-slot-name { font-size: 13px; font-weight: 500; }
 
 /* ---------- customise mode ---------- */
 .ov-board.is-edit .ov-tile { padding: 6px; background: var(--accent-2-tint); outline: 1.5px dashed color-mix(in srgb, var(--accent-2) 55%, transparent); outline-offset: -1.5px; }
@@ -181,4 +149,3 @@ a.ov-slot:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-ring
   .ov-grip { width: 36px; height: 36px; }
   .ov-tile-bar .seg button { padding: 7px 11px; }
 }
-.ov-job-head .chip.live { color: var(--ok); }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { firmwareRows } from "./firmware";
+import { amsFamilies, firmwareRows } from "./firmware";
 
 describe("firmwareRows", () => {
   it("names the modules an X1C with an AMS 2 Pro reports, printer first", () => {
@@ -22,5 +22,16 @@ describe("firmwareRows", () => {
       { part: "ams", unit: "AMS B", raw: "ams/1", version: "1", hardware: null },
       { part: "other", unit: null, raw: "xyz", version: null, hardware: null },
     ]);
+  });
+});
+
+describe("amsFamilies", () => {
+  it("maps the unit number to the product name", () => {
+    const m = amsFamilies([{ name: "ota" }, { name: "n3f/0" }, { name: "ams_f1/1" }]);
+    expect(m.get(0)).toBe("AMS 2 Pro");
+    expect(m.get(1)).toBe("AMS lite");
+  });
+  it("knows an AMS 2 Pro", () => {
+    expect(amsFamilies([{ name: "n3f/0" }]).get(0)).toBe("AMS 2 Pro");
   });
 });

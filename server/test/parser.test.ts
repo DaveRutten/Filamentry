@@ -25,6 +25,8 @@ describe("parseSummary", () => {
     expect(s.ams).toHaveLength(2);
     const u = s.ams[0]!;
     expect(u.humidity).toBe(4);
+    expect(u.humidityPct).toBe(28);
+    expect(s.ams[1]!.humidityPct).toBeNull();
     expect(u.temp).toBe(27.5);
     const t0 = u.trays[0]!;
     expect(t0).toMatchObject({ id: 0, trayType: "PLA", color: "FF0000FF", rfid: true, weight: 1000, diameter: 1.75, remain: 80, subBrands: "PLA Basic" });

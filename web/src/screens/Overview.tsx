@@ -100,7 +100,7 @@ export function OverviewScreen({ printers, printersLoaded }: Props) {
 
   const body = (id: TileId) => {
     switch (id) {
-      case "machine": return <MachineTile printers={printers} loaded={printersLoaded} />;
+      case "machine": return <MachineTile printers={printers} loaded={printersLoaded} recent={data.recent} />;
       case "readouts": return <ReadoutsTile summary={summary} costs={data.costs} />;
       case "low": return <LowTile spools={spools} grams={prefs.lowStockGrams} />;
       case "recent": return <RecentTile prints={data.recent} />;
