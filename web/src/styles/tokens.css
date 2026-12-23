@@ -1,0 +1,229 @@
+/*
+ * Workshop design tokens: version 1, taken from Filamentry (variant F).
+ *
+ * Usage:
+ *   <html data-theme="system" data-surface="relief" data-grain="on" data-bg="gradient">
+ *   <link rel="stylesheet" href="tokens.css"> then components.css
+ *
+ * Every value an app needs lives here. Components read only these variables,
+ * so a new app changes its look by changing tokens, never by editing components.
+ */
+
+/* ------------------------------------------------------------------ */
+/* 1. Type                                                             */
+/* ------------------------------------------------------------------ */
+:root {
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", monospace;
+
+  /* scale: small steps, no display sizes; hierarchy comes from weight and space */
+  --text-2xs: 10.5px; /* mono tags, axis ticks */
+  --text-xs: 11.5px;  /* captions, chips */
+  --text-sm: 12.5px;  /* secondary text, table meta */
+  --text-md: 14px;    /* body, inputs, buttons */
+  --text-lg: 16px;    /* panel titles */
+  --text-xl: 22px;    /* section heads */
+  --text-2xl: 30px;   /* page title */
+  --leading: 1.5;
+  --tracking-tight: -0.01em;
+  --tracking-caps: 0.06em;
+
+  /* ------------------------------------------------------------------ */
+  /* 2. Space, radius, size                                             */
+  /* ------------------------------------------------------------------ */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  --radius-xs: 4px;   /* code, tags */
+  --radius-sm: 8px;   /* inputs, buttons in forms */
+  --radius-md: 10px;  /* cards, panels */
+  --radius-lg: 14px;  /* dialogs, menus */
+  --radius-pill: 99px;/* top-bar buttons, chips, badges */
+
+  --control-h: 36px;  /* one height for every control on one row */
+  --sidebar-w: 248px;
+  --content-max: none;/* screens are used in full; cap reading text instead */
+  --measure: 68ch;
+
+  /* ------------------------------------------------------------------ */
+  /* 3. Motion                                                          */
+  /* ------------------------------------------------------------------ */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-inout: cubic-bezier(0.6, 0, 0.3, 1);
+  --dur-fast: 0.15s;  /* hover, focus */
+  --dur-med: 0.25s;   /* menus, toasts */
+  --dur-slow: 0.6s;   /* page-level moves, logo hand-over */
+}
+
+/* ------------------------------------------------------------------ */
+/* 4. Colour: light (default)                                          */
+/* ------------------------------------------------------------------ */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f3f0ea;          /* warm paper, never pure white */
+  --surface: #fbfaf7;     /* panels */
+  --surface-2: #f3f0ea;   /* wells inside panels */
+  --raised: #ffffff;      /* menus, popovers, relief cards */
+  --side: #ebe6dc;        /* sidebar: one step darker than bg */
+  --side-line: #ddd6c9;
+  --seg-bg: #e9e4db;      /* track of segmented controls */
+
+  --ink: #23211d;
+  --muted: #736d62;
+  --line: #e3ded4;
+  --line-strong: #d3ccbf;
+
+  --accent: #cf8a23;      /* amber: primary accent, focus, active, data */
+  --accent-2: #c42a6e;    /* magenta: attention (unread, new, badge, "te verifiëren") */
+  --accent-3: #2b76c4;    /* blue: third data series and links in charts only */
+  --accent-ink: #8f5a0a;  /* accent as text on light surfaces (5:1); the fill stays --accent */
+  --accent-2-ink: #a8215c;
+  --on-accent: #1b1405;
+  --on-accent-2: #ffffff;
+
+  --ok: #2a7253;   --ok-bg: #e8efe9;
+  --warn: #a54b1b; --warn-bg: #f6e3d6;
+
+  --btn-bg: #23211d;      /* primary button is ink, not accent */
+  --btn-fg: #fbfaf7;
+
+  --shadow-1: 0 1px 2px rgba(60, 50, 30, 0.06), 0 6px 22px rgba(60, 50, 30, 0.08);
+  --shadow-2: 0 4px 8px rgba(0, 0, 0, 0.08), 0 16px 36px rgba(0, 0, 0, 0.16);
+  --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.18);
+  --scrim: rgba(0, 0, 0, 0.45);
+}
+
+/* ------------------------------------------------------------------ */
+/* 5. Colour: dark (selected, not inverted)                            */
+/* ------------------------------------------------------------------ */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1a1c20;          /* not black: panels must read against it */
+  --surface: #22252a;
+  --surface-2: #2a2d33;
+  --raised: #2c3036;
+  --side: #131518;        /* sidebar darker than bg, so it never merges */
+  --side-line: #24272c;
+  --seg-bg: #16181b;
+
+  --ink: #eceef0;
+  --muted: #959ba4;
+  --line: #31353c;
+  --line-strong: #3d424a;
+
+  --accent: #ffb547;
+  --accent-2: #ff5aa0;
+  --accent-3: #5ea8f0;
+  --accent-ink: #ffb547;
+  --accent-2-ink: #ff5aa0;
+  --on-accent: #1b1405;
+  --on-accent-2: #1a0710;
+
+  --ok: #6fd3a0;   --ok-bg: rgba(111, 211, 160, 0.12);
+  --warn: #ff7a5c; --warn-bg: rgba(255, 107, 74, 0.14);
+
+  --btn-bg: #eceef0;
+  --btn-fg: #1a1c20;
+
+  --shadow-1: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 2px 4px rgba(0, 0, 0, 0.3), 0 12px 32px rgba(0, 0, 0, 0.35);
+  --shadow-2: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 12px rgba(0, 0, 0, 0.35), 0 20px 44px rgba(0, 0, 0, 0.45);
+  --shadow-pop: 0 18px 48px rgba(0, 0, 0, 0.5);
+  --scrim: rgba(0, 0, 0, 0.55);
+}
+
+/* system: follow the OS, same values as above */
+@media (prefers-color-scheme: dark) {
+  [data-theme="system"] {
+    color-scheme: dark;
+    --bg: #1a1c20; --surface: #22252a; --surface-2: #2a2d33; --raised: #2c3036;
+    --side: #131518; --side-line: #24272c; --seg-bg: #16181b;
+    --ink: #eceef0; --muted: #959ba4; --line: #31353c; --line-strong: #3d424a;
+    --accent: #ffb547; --accent-2: #ff5aa0; --accent-3: #5ea8f0;
+    --accent-ink: #ffb547; --accent-2-ink: #ff5aa0;
+    --on-accent: #1b1405; --on-accent-2: #1a0710;
+    --ok: #6fd3a0; --ok-bg: rgba(111, 211, 160, 0.12);
+    --warn: #ff7a5c; --warn-bg: rgba(255, 107, 74, 0.14);
+    --btn-bg: #eceef0; --btn-fg: #1a1c20;
+    --shadow-1: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 2px 4px rgba(0, 0, 0, 0.3), 0 12px 32px rgba(0, 0, 0, 0.35);
+    --shadow-2: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 6px 12px rgba(0, 0, 0, 0.35), 0 20px 44px rgba(0, 0, 0, 0.45);
+    --shadow-pop: 0 18px 48px rgba(0, 0, 0, 0.5);
+    --scrim: rgba(0, 0, 0, 0.55);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 6. User accents: set --user-accent / --user-accent-2 inline          */
+/* ------------------------------------------------------------------ */
+[style*="--user-accent:"] { --accent: var(--user-accent); --accent-ink: color-mix(in srgb, var(--user-accent) 62%, #000); }
+[style*="--user-accent-2:"] { --accent-2: var(--user-accent-2); --accent-2-ink: color-mix(in srgb, var(--user-accent-2) 75%, #000); }
+[data-theme="dark"][style*="--user-accent:"] { --accent-ink: var(--user-accent); }
+[data-theme="dark"][style*="--user-accent-2:"] { --accent-2-ink: var(--user-accent-2); }
+
+/* derived tints: always from the accent, never a new hex */
+:root, [data-theme] {
+  --accent-ring: color-mix(in srgb, var(--accent) 22%, transparent);
+  --accent-tint: color-mix(in srgb, var(--accent) 10%, transparent);
+  --accent-2-tint: color-mix(in srgb, var(--accent-2) 11%, transparent);
+}
+
+/* ------------------------------------------------------------------ */
+/* 7. Atmosphere: surface, grain, background                           */
+/* ------------------------------------------------------------------ */
+body {
+  margin: 0;
+  background-color: var(--bg);
+  color: var(--ink);
+  font: 400 var(--text-md) / var(--leading) var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Relief (default): no hairlines on cards, layered soft shadow, lift on hover */
+[data-surface="relief"] { --card-bg: var(--raised); --card-border: transparent; --card-shadow: var(--shadow-1); }
+[data-surface="flat"]   { --card-bg: var(--surface); --card-border: var(--line); --card-shadow: none; }
+
+/* Grain: matte paper noise on cards and a faint 135deg build-plate hatch behind */
+[data-grain="on"] {
+  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .11 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --hatch: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.025) 0 1px, transparent 1px 7px);
+}
+[data-grain="on"][data-theme="dark"] {
+  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .06 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --hatch: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 7px);
+}
+@media (prefers-color-scheme: dark) {
+  [data-grain="on"][data-theme="system"] {
+    --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .06 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    --hatch: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 7px);
+  }
+}
+[data-grain="on"] body, body[data-grain="on"] { background-image: var(--hatch), var(--grain); }
+
+/* Gradient background: the user's own accents, three soft pools, fixed behind content */
+[data-bg="gradient"] body::before, body[data-bg="gradient"]::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(40vw 40vw at 82% 8%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%),
+    radial-gradient(34vw 34vw at 26% 64%, color-mix(in srgb, var(--accent-2) 14%, transparent), transparent 70%),
+    radial-gradient(30vw 30vw at 94% 90%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%);
+}
+
+/* ------------------------------------------------------------------ */
+/* 8. Global details                                                   */
+/* ------------------------------------------------------------------ */
+html { scrollbar-gutter: stable; }
+* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent; }
+*:hover { scrollbar-color: color-mix(in srgb, var(--accent) 70%, transparent) transparent; }
+::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--accent-ring); }
+.num, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
