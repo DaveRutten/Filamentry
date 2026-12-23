@@ -6,6 +6,7 @@ import { ResetPassword } from "../auth/ResetPassword";
 import { offerToSave } from "../auth/savePassword";
 import { t, type Key } from "../i18n";
 import type { AuthState, AuthUser } from "../types";
+import { LogoLockup } from "../shell/Logo";
 
 const LEAVE_MS = 1000;
 
@@ -88,7 +89,7 @@ export function LoginScreen({ auth, onSignedIn, notice }: { auth: AuthState; onS
       <div className="login-spool"><LoginSpool /></div>
       {resetting ? (
         <div className="card login-card">
-          <div className="brand"><b>F</b>{t("app.name")}</div>
+          <div className="brand"><LogoLockup size={26} /></div>
           <ResetPassword
             onBack={() => setResetting(false)}
             onDone={(name) => { setUsername(name); setPassword(""); setShowPw(true); setError(null); setInfo(t("reset.done", { name })); setResetting(false); }}
@@ -96,7 +97,7 @@ export function LoginScreen({ auth, onSignedIn, notice }: { auth: AuthState; onS
         </div>
       ) : (
       <form className="card login-card" onSubmit={submit} method="post" action="#" aria-labelledby="login-title">
-        <div className="brand"><b>F</b>{t("app.name")}</div>
+        <div className="brand"><LogoLockup size={26} /></div>
         <h1 id="login-title" className="login-title">{t("login.title")}</h1>
         {notice ? <div className="notice" role="status">{notice}</div> : null}
         {info ? <div className="notice" role="status">{info}</div> : null}

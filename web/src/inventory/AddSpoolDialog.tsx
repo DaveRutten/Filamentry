@@ -55,11 +55,13 @@ interface Props {
   onOpenSpool: (id: string) => void;
   /** Start from this AMS slot (the form is prefilled from its tray). */
   candidate?: AmsCandidate | null;
+  /** Which tab opens first. */
+  initialTab?: Tab;
 }
 
-export function AddSpoolDialog({ locations, onClose, onSaved, onOpenSpool, candidate }: Props) {
+export function AddSpoolDialog({ locations, onClose, onSaved, onOpenSpool, candidate, initialTab = "manual" }: Props) {
   const toast = useToast();
-  const [tab, setTab] = useState<Tab>("manual");
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [filaments, setFilaments] = useState<Filament[] | null>(null);
   const [manufacturers, setManufacturers] = useState<Manufacturer[]>([]);
   const [mode, setMode] = useState<"existing" | "new">("new");

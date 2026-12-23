@@ -33,6 +33,8 @@ const PATHS = {
   layers: "M8 2.5 13.5 5.5 8 8.5 2.5 5.5zM2.5 8.5 8 11.5l5.5-3M2.5 11 8 14l5.5-3",
   qr: "M2.5 2.5h4v4h-4zM9.5 2.5h4v4h-4zM2.5 9.5h4v4h-4zM9.5 9.5h1.5v1.5H9.5zM12 12h1.5v1.5H12zM12 9.5h1.5M9.5 12v1.5",
   sliders: "M3 4.5h6M12 4.5h1M3 11.5h1M7 11.5h6M10.5 3v3M5.5 10v3",
+  signOut: "M6.5 3h-3v10h3M10 5.5 12.5 8 10 10.5M12.5 8h-6",
+  more: "M3 8h.5M7.75 8h.5M12.5 8h.5",
 } as const;
 
 export type IconName = keyof typeof PATHS;

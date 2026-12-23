@@ -8,10 +8,13 @@ import "./styles/inventory.css";
 import "./styles/usage.css";
 import "./styles/imports.css";
 import "./styles/auth.css";
+import "./styles/shell.css";
 import { App } from "./App";
 import { locale } from "./i18n";
+import { applyAppearance } from "./shell/appearance";
 
 document.documentElement.lang = locale;
+applyAppearance();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />

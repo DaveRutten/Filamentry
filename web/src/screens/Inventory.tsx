@@ -5,7 +5,7 @@ import { SpoolArt } from "../components/SpoolArt";
 import { Meter } from "../components/Swatch";
 import { fmtNumber } from "../format";
 import { t, type Key } from "../i18n";
-import { AddSpoolDialog } from "../inventory/AddSpoolDialog";
+import { openAddSpool } from "../shell/AddSpoolHost";
 import { artFinish, filterSpools, fmtGrams, fmtKg, groupSpools, sortSpools, type Filters, type GroupBy, type SortKey, type StatusFilter } from "../inventory/helpers";
 import { LocationsDialog } from "../inventory/LocationsDialog";
 import { Pick, PlaceLine, SpoolCard, StatusChip, spoolLabel } from "../inventory/SpoolCard";
@@ -44,7 +44,6 @@ export function InventoryScreen() {
   const [view, setView] = useState<View>(() => stored("filamentry.inv.view", ["grid", "table"] as const, "grid"));
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "code", dir: "asc" });
   const [openId, setOpenId] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
   const [managing, setManaging] = useState(false);
   const [selecting, setSelecting] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -96,7 +95,7 @@ export function InventoryScreen() {
       <div className="row">
         {spools.length > 0 ? <button type="button" className="btn ghost" aria-pressed={selecting} onClick={toggleSelect}><Icon name="qr" />{selecting ? t("inv.select.done") : t("inv.select")}</button> : null}
         <button type="button" className="btn ghost" onClick={() => setManaging(true)}><Icon name="pin" />{t("inv.locations")}</button>
-        <button type="button" className="btn" onClick={() => setAdding(true)}><Icon name="plus" />{t("inv.add")}</button>
+        <button type="button" className="btn" onClick={() => openAddSpool()}><Icon name="plus" />{t("inv.add")}</button>
       </div>
     </header>
   );
@@ -112,7 +111,7 @@ export function InventoryScreen() {
         <SpoolArt colors={["#cf8a23"]} finish="gloss" fill={0.7} size={88} label="" />
         <strong>{t("inv.empty.title")}</strong>
         <span className="measure">{t("inv.empty.body")}</span>
-        <button type="button" className="btn" onClick={() => setAdding(true)}><Icon name="plus" />{t("inv.empty.cta")}</button>
+        <button type="button" className="btn" onClick={() => openAddSpool()}><Icon name="plus" />{t("inv.empty.cta")}</button>
       </div>
     );
   } else {
@@ -193,7 +192,6 @@ export function InventoryScreen() {
       {body}
       {openId ? <SpoolDrawer id={openId} locations={locations} onClose={closeDrawer} onChanged={reload} onDeleted={async () => { closeDrawer(); await reload(); }} /> : null}
       {labelling && pickedSpools.length > 0 ? <LabelDialog spools={pickedSpools} onClose={() => setLabelling(false)} /> : null}
-      {adding ? <AddSpoolDialog locations={locations} onClose={() => setAdding(false)} onOpenSpool={setOpenId} onSaved={async (created) => { setAdding(false); await reload(); if (created.length === 1) setOpenId(created[0]!.id); }} /> : null}
       {managing ? <LocationsDialog locations={locations} onClose={() => setManaging(false)} onChanged={reload} /> : null}
     </>
   );

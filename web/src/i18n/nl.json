@@ -697,5 +697,22 @@
   "reset.done": "Wachtwoord gewijzigd. Je gebruikersnaam is {name}. Alle sessies zijn uitgelogd; log in met het nieuwe wachtwoord.",
   "reset.wrong": "Dit zijn niet de herstelwoorden van deze installatie.",
   "inv.add.searchCatalogFor": "Zoek “{q}” in de catalogus",
-  "inv.add.searchCatalog": "Staat hij er niet bij? Zoek in de catalogus"
+  "inv.add.searchCatalog": "Staat hij er niet bij? Zoek in de catalogus",
+  "shell.pill.idle": "Rust",
+  "shell.pill.paused": "Gepauzeerd",
+  "shell.pill.printing": "Bezig",
+  "shell.pill.connecting": "Verbinden",
+  "shell.pill.offline": "Offline",
+  "shell.pill.more": "Nog {n} printers",
+  "shell.add.more": "Meer manieren om toe te voegen",
+  "shell.add.spoolSub": "Typ hem in of kies uit de catalogus",
+  "shell.add.ams": "Uit AMS-slot",
+  "shell.add.amsSub": "Neem een spoel die in een printer zit",
+  "shell.add.importSub": "{n} regels wachten op jou",
+  "shell.add.importIdle": "Bestellingstekst, CSV of Spoolman",
+  "shell.conn.all": "{n} printers verbonden",
+  "shell.conn.some": "{k} van {n} printers verbonden",
+  "shell.more": "Meer",
+  "user.settings": "Instellingen",
+  "user.support": "Steun Filamentry"
 }

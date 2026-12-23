@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, UNAUTH_EVENT } from "./api";
 import { LANDING_KEY, Landing } from "./auth/Landing";
-import { UserChip } from "./auth/UserChip";
-import { Icon, type IconName } from "./components/Icon";
+import { Icon } from "./components/Icon";
 import { ToastProvider } from "./components/Toast";
-import { t, type Key } from "./i18n";
+import { t } from "./i18n";
 import { AboutScreen } from "./screens/About";
 import { BambuScreen } from "./screens/Bambu";
 import { ImportScreen } from "./screens/Import";
@@ -16,17 +15,14 @@ import { PrintsScreen } from "./screens/Prints";
 import { parseProfileTab, ProfileScreen, type ProfileTab } from "./screens/Profile";
 import { SetupScreen, UnlockScreen } from "./screens/Setup";
 import { useAccount, usePrinters } from "./store";
-import type { AuthState, AuthUser, ConnStatus, SetupState } from "./types";
-
-type Route = "inventory" | "import" | "printers" | "prints" | "bambu" | "about" | "profile";
-const ROUTES: { id: Exclude<Route, "profile">; label: Key; icon: IconName }[] = [
-  { id: "inventory", label: "nav.inventory", icon: "box" },
-  { id: "import", label: "nav.import", icon: "inbox" },
-  { id: "printers", label: "nav.printers", icon: "printer" },
-  { id: "prints", label: "nav.prints", icon: "layers" },
-  { id: "bambu", label: "nav.bambu", icon: "cloud" },
-  { id: "about", label: "nav.about", icon: "info" },
-];
+import { AddSpoolHost } from "./shell/AddSpoolHost";
+import { MobileNav } from "./shell/MobileNav";
+import { Sidebar } from "./shell/Sidebar";
+import { TopBar } from "./shell/TopBar";
+import { useTheme } from "./shell/appearance";
+import { useImportPending, useVersion } from "./shell/data";
+import type { Route } from "./shell/routes";
+import type { AuthState, AuthUser, SetupState } from "./types";
 
 interface Where { route: Route; profileTab: ProfileTab }
 
@@ -36,22 +32,6 @@ function routeFromHash(): Where {
   if (head === "profile") return { route: "profile", profileTab: parseProfileTab(sub) };
   return { route: head === "import" || head === "printers" || head === "prints" || head === "bambu" || head === "about" ? head : "inventory", profileTab: "account" };
 }
-
-function useTheme() {
-  const [theme, setTheme] = useState<string>(() => localStorage.getItem("filamentry.theme") ?? "system");
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem("filamentry.theme", theme);
-  }, [theme]);
-  return [theme, setTheme] as const;
-}
-
-const statusLabel: Record<ConnStatus, Key> = {
-  connected: "status.connected",
-  connecting: "status.connecting",
-  disconnected: "status.disconnected",
-  error: "status.error",
-};
 
 export function App() {
   const [setup, setSetup] = useState<SetupState | null>(null);
@@ -137,51 +117,24 @@ function Shell({ auth, user, onUser, onSignOut }: { auth: AuthState; user: AuthU
   const [theme, setTheme] = useTheme();
   const { printers, loaded, error, reload } = usePrinters(true);
   const { account, setAccount } = useAccount(true);
+  const pending = useImportPending();
+  const version = useVersion();
 
   useEffect(() => {
     const on = () => setWhere(routeFromHash());
     addEventListener("hashchange", on);
     return () => removeEventListener("hashchange", on);
   }, []);
+  // A new page starts at the top, so the sticky bar never sits over a half-scrolled screen.
+  useEffect(() => { scrollTo(0, 0); }, [route]);
 
   return (
     <div className="shell">
-      <aside className="side">
-        <div className="brand"><b>F</b>{t("app.name")}</div>
-        <nav className="nav" aria-label={t("nav.sections")}>
-          {ROUTES.map((r) => (
-            <a key={r.id} href={`#/${r.id}`} className={route === r.id ? "is-on" : undefined} aria-current={route === r.id ? "page" : undefined}>
-              <span className="nav-label"><Icon name={r.icon} />{t(r.label)}</span>
-            </a>
-          ))}
-        </nav>
-        <div className="ctrl">
-          <span>{t("theme.label")}</span>
-          <div className="seg" role="group" aria-label={t("theme.label")}>
-            {(["light", "dark", "system"] as const).map((v) => (
-              <button key={v} type="button" aria-pressed={theme === v} onClick={() => setTheme(v)}>{t(`theme.${v}`)}</button>
-            ))}
-          </div>
-        </div>
-      </aside>
+      <Sidebar route={route} pending={pending} printers={printers} loaded={loaded} account={account} version={version} />
 
       <main className="main">
         {auth.passwordLogin.mode === "always" && !auth.secure ? <div className="banner"><Icon name="lock" /><span>{t("banner.lan")}</span></div> : null}
-        <div className="topbar">
-          <div className="pills" aria-label={t("nav.printers")}>
-            {printers.length === 0 && loaded ? <span className="chip">{t("status.noPrinters")}</span> : null}
-            {printers.map((p) => {
-              const s = p.snapshot.status;
-              const cls = s === "connected" ? "ok live" : s === "error" ? "warn" : "";
-              return <span key={p.id} className={`chip ${cls}`}><span className="dot" />{p.name} · {t(statusLabel[s])}</span>;
-            })}
-          </div>
-          <a className={`chip account-pill ${account?.linked && !account.needsLogin ? "ok" : account?.needsLogin ? "warn" : ""}`} href="#/bambu">
-            <span className="dot" />
-            {account?.needsLogin ? t("status.accountNeedsLogin") : account?.linked ? t("status.accountLinked") : t("status.accountNone")}
-          </a>
-          <UserChip user={user} onSignOut={onSignOut} />
-        </div>
+        <TopBar printers={printers} loaded={loaded} pending={pending} user={user} theme={theme} onTheme={setTheme} onSignOut={onSignOut} />
         <div className="screen">
           {route === "inventory" ? <InventoryScreen /> : null}
           {route === "import" ? <ImportScreen /> : null}
@@ -192,6 +145,8 @@ function Shell({ auth, user, onUser, onSignOut }: { auth: AuthState; user: AuthU
           {route === "profile" ? <ProfileScreen tab={where.profileTab} user={user} onUser={onUser} /> : null}
         </div>
       </main>
+      <MobileNav route={route} pending={pending} onSignOut={onSignOut} />
+      <AddSpoolHost />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api";
+import { pushWait, SPOOLS_CHANGED } from "../shell/data";
 import type { InventorySummary, Location, Spool } from "./types";
 
 const REFRESH_MS = 30_000;
@@ -36,9 +37,12 @@ export function useInventory() {
     alive.current = true;
     void reload();
     const id = setInterval(() => void reload(), REFRESH_MS);
+    const onChanged = (e: Event) => pushWait(e, reload());
+    addEventListener(SPOOLS_CHANGED, onChanged);
     return () => {
       alive.current = false;
       clearInterval(id);
+      removeEventListener(SPOOLS_CHANGED, onChanged);
     };
   }, [reload]);
 

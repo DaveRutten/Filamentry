@@ -48,17 +48,6 @@
 .strength .meter { width: 120px; flex: none; }
 .narrow-md { max-width: 360px; }
 
-/* ---------- user chip in the top bar ---------- */
-.user-chip { position: relative; flex: none; }
-.user-btn { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: var(--space-2); height: var(--control-h); padding: 0 12px 0 3px; border-radius: var(--radius-pill); cursor: pointer; color: var(--ink); font-weight: 500; }
-.user-btn:hover, .user-btn[aria-expanded="true"] { background: color-mix(in srgb, var(--ink) 6%, transparent); }
-.user-btn:focus-visible { box-shadow: 0 0 0 3px var(--accent-ring); }
-.user-avatar { width: 30px; height: 30px; font-size: 12px; }
-.user-name { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.user-chip .menu { width: 220px; }
-.menu-head { display: grid; padding: 6px 10px 2px; min-width: 0; }
-.menu-head b, .menu-head span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 560px) { .user-btn { padding-right: 3px; } .user-name { display: none; } }
 
 /* ---------- profile ---------- */
 .sessions { list-style: none; margin: 0; padding: 0; display: grid; }

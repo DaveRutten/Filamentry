@@ -4,6 +4,7 @@ import { PASSWORD_MIN, passwordStrength } from "../auth/strength";
 import { t, type Key } from "../i18n";
 import type { AuthUser } from "../types";
 import { offerToSave } from "../auth/savePassword";
+import { LogoLockup } from "../shell/Logo";
 
 export function StrengthMeter({ password, username }: { password: string; username?: string }) {
   const s = passwordStrength(password, username);
@@ -50,7 +51,7 @@ export function CreateAdminScreen({ creatable, onDone }: { creatable: boolean; o
   return (
     <div className="fullscreen">
       <form className="card setup-card" onSubmit={submit} method="post" action="#">
-        <div className="brand"><b>F</b>{t("app.name")}</div>
+        <div className="brand"><LogoLockup size={26} /></div>
         <h1 className="page-title">{t("admin.title")}</h1>
         <p className="lede">{t("admin.lede")}</p>
         {creatable ? <div className="notice" role="note">{t("admin.claim")}</div> : <div className="notice warn" role="alert">{t("admin.lanOnly")}</div>}

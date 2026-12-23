@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { t } from "../i18n";
+import { LogoLockup } from "../shell/Logo";
 
 export const LANDING_KEY = "filamentry.landing";
 export const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -81,7 +82,7 @@ export function Landing({ name, onDone }: { name: string; onDone: () => void }) 
     <div className="landing" ref={overlay} onClick={() => done.current()} role="status" aria-label={t("login.welcome", { name })}>
       <span className="landing-x" ref={outer}>
         <span className="landing-y" ref={inner}>
-          <span className="brand landing-brand"><b>F</b>{t("app.name")}</span>
+          <span className="brand landing-brand"><LogoLockup size={26} /></span>
         </span>
       </span>
       <span className="landing-sub" ref={sub}>{t("login.welcome", { name })}</span>

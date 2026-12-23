@@ -6,6 +6,7 @@ import { useToast } from "../components/Toast";
 import { fmtDateTime } from "../format";
 import { t, type Key } from "../i18n";
 import { isSelectable, spoolsToAdd } from "../imports/helpers";
+import { announceSpoolsChanged, IMPORTS_CHANGED } from "../shell/data";
 import { LineCard } from "../imports/LineCard";
 import { LineEditDialog } from "../imports/LineEditDialog";
 import { MatchDialog } from "../imports/MatchDialog";
@@ -146,6 +147,7 @@ function Inbox({ id, onBack }: { id: string; onBack: () => void }) {
       setLocations(l.locations);
       if (first) setSelected(new Set(d.lines.filter((x) => isSelectable(x) && x.confidence === "sure").map((x) => x.id)));
       setError(null);
+      dispatchEvent(new Event(IMPORTS_CHANGED));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -166,6 +168,7 @@ function Inbox({ id, onBack }: { id: string; onBack: () => void }) {
         return n;
       });
       setImp((await api.get<{ import: ImportSummary }>(`/api/imports/${id}`)).import);
+      dispatchEvent(new Event(IMPORTS_CHANGED));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -188,6 +191,7 @@ function Inbox({ id, onBack }: { id: string; onBack: () => void }) {
       setFailed(r.failed);
       if (r.created.length > 0) toast(t("imp.confirm.done", { n: r.created.length, first: r.created[0]!.code, last: r.created[r.created.length - 1]!.code }));
       setSelected(new Set());
+      if (r.created.length > 0) void announceSpoolsChanged();
       await load();
     } catch (e) {
       setError((e as Error).message);
@@ -200,6 +204,7 @@ function Inbox({ id, onBack }: { id: string; onBack: () => void }) {
     setBusy(true);
     try {
       await api.post(`/api/imports/${id}/discard`);
+      dispatchEvent(new Event(IMPORTS_CHANGED));
       onBack();
     } catch (e) {
       setError((e as Error).message);

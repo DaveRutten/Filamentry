@@ -708,5 +708,22 @@
   "reset.done": "Password changed. Your user name is {name}. Every session was signed out; sign in with the new password.",
   "reset.wrong": "These are not the recovery words of this installation.",
   "inv.add.searchCatalogFor": "Search the catalogue for “{q}”",
-  "inv.add.searchCatalog": "Not here? Search the catalogue"
+  "inv.add.searchCatalog": "Not here? Search the catalogue",
+  "shell.pill.idle": "Idle",
+  "shell.pill.paused": "Paused",
+  "shell.pill.printing": "Printing",
+  "shell.pill.connecting": "Connecting",
+  "shell.pill.offline": "Offline",
+  "shell.pill.more": "{n} more printers",
+  "shell.add.more": "More ways to add",
+  "shell.add.spoolSub": "Type it in or pick it from the catalogue",
+  "shell.add.ams": "From AMS slot",
+  "shell.add.amsSub": "Use a spool that sits in a printer",
+  "shell.add.importSub": "{n} lines waiting for you",
+  "shell.add.importIdle": "Order text, CSV or Spoolman",
+  "shell.conn.all": "{n} printers connected",
+  "shell.conn.some": "{k} of {n} printers connected",
+  "shell.more": "More",
+  "user.settings": "Settings",
+  "user.support": "Support Filamentry"
 }
