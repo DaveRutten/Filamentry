@@ -18,6 +18,14 @@ export const MQTT_HOST: Record<Region, string> = {
   china: "cn.mqtt.bambulab.cn", // to verify
 };
 
+import { VERSION } from "../config.js";
+
+/** Filamentry says who it is. It does not pretend to be a browser or a Bambu Lab app. */
+export const CLIENT_HEADERS: Record<string, string> = {
+  "User-Agent": `Filamentry/${VERSION} (+https://github.com/DaveRutten/Filamentry-)`,
+  Accept: "application/json",
+};
+
 export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
 export interface CloudLogger {
@@ -220,7 +228,7 @@ export class BambuCloud {
     try {
       res = await this.fetchImpl(API_BASE[region] + path, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { ...CLIENT_HEADERS, "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
     } catch (e) {
@@ -255,22 +263,54 @@ export class BambuCloud {
     return this.interpretLogin(res, body, text);
   }
 
-  /** TFA goes through the website, not the API host: csrf cookie first, then the code. */
+  /** Token from a JSON body (accessToken/token) or a `token` cookie. */
+  private tokenFrom(res: Response, body: Record<string, unknown>): string | null {
+    let token = s(body.accessToken) ?? s(body.token);
+    if (!token) {
+      for (const c of res.headers.getSetCookie()) {
+        const m = /^token=([^;]+)/.exec(c);
+        if (m?.[1]) token = decodeURIComponent(m[1]);
+      }
+    }
+    return token;
+  }
+
+  /**
+   * Two-step login with an authenticator code.
+   * 1. The API host (`/v1/user-service/user/tfa/login`, seen in the Bambu Handy app; body is to verify).
+   * 2. The website (`/api/sign-in/tfa`) with its CSRF cookie `bbl_csrf_token` echoed in `x-bbl-csrf-token`.
+   * A browser check (Cloudflare) on the website ends the attempt; Filamentry does not try to get past it.
+   */
   async loginTfa(region: Region, tfaKey: string, tfaCode: string): Promise<Extract<LoginResult, { status: "ok" }>> {
+    // 1. API host
+    try {
+      const api = await this.post(region, "/v1/user-service/user/tfa/login", { tfaKey, tfaCode });
+      const token = this.tokenFrom(api.res, api.body);
+      if (api.res.ok && token) return { status: "ok", accessToken: token, expiresIn: n(api.body.expiresIn) };
+      if (api.res.status === 400 && /incorrect|invalid|wrong/i.test(api.text)) {
+        throw new CloudError("The authenticator code was not accepted. Wait for a new code and try again", 400);
+      }
+    } catch (e) {
+      if (e instanceof BotCheckError || (e instanceof CloudError && e.status === 400)) throw e;
+      /* not reachable or not this route: try the website */
+    }
+
+    // 2. Website with CSRF cookie
     const web = WEB_BASE[region];
     let csrf: Response;
     try {
-      csrf = await this.fetchImpl(`${web}/api/csrf`, { method: "GET" });
+      csrf = await this.fetchImpl(`${web}/api/csrf`, { method: "GET", headers: { ...CLIENT_HEADERS } });
     } catch (e) {
       throw new CloudError(`Could not reach Bambu Lab (${(e as Error).message})`);
     }
     const csrfBody = await this.json(csrf);
     if (isBotCheck(csrf, csrfBody.text)) throw new BotCheckError(csrf.status);
-    const cookies = csrf.headers.getSetCookie().map((c) => c.split(";")[0]).filter(Boolean);
-    const csrfToken = s(csrfBody.body.csrfToken ?? csrfBody.body.csrf ?? csrfBody.body.token);
-    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    const cookies = csrf.headers.getSetCookie().map((c) => c.split(";")[0]!).filter(Boolean);
+    const csrfCookie = cookies.find((c) => c.startsWith("bbl_csrf_token="))?.slice("bbl_csrf_token=".length);
+    const csrfToken = csrfCookie ?? s(csrfBody.body.csrfToken ?? csrfBody.body.csrf ?? csrfBody.body.token);
+    const headers: Record<string, string> = { ...CLIENT_HEADERS, "Content-Type": "application/json" };
     if (cookies.length) headers.Cookie = cookies.join("; ");
-    if (csrfToken) headers["X-CSRF-Token"] = csrfToken;
+    if (csrfToken) headers["x-bbl-csrf-token"] = decodeURIComponent(csrfToken);
 
     this.log?.info({ path: "/api/sign-in/tfa" }, "bambu cloud request");
     let res: Response;
@@ -282,14 +322,9 @@ export class BambuCloud {
     const { body, text } = await this.json(res);
     this.log?.info({ path: "/api/sign-in/tfa", status: res.status }, "bambu cloud response");
     if (isBotCheck(res, text)) throw new BotCheckError(res.status);
-    let token = s(body.accessToken) ?? s(body.token);
-    if (!token) {
-      for (const c of res.headers.getSetCookie()) {
-        const m = /^token=([^;]+)/.exec(c);
-        if (m?.[1]) token = decodeURIComponent(m[1]);
-      }
-    }
+    const token = this.tokenFrom(res, body);
     if (res.ok && token) return { status: "ok", accessToken: token, expiresIn: n(body.expiresIn) };
+    if (res.status === 400 && /incorrect/i.test(text)) throw new CloudError("The authenticator code was not accepted. Wait for a new code and try again", 400);
     throw new CloudError(`Two-step code was not accepted (HTTP ${res.status})`, res.status, sanitizeExcerpt(text));
   }
 
@@ -298,7 +333,7 @@ export class BambuCloud {
     let res: Response;
     try {
       res = await this.fetchImpl(API_BASE[region] + path, {
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        headers: { ...CLIENT_HEADERS, "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       });
     } catch (e) {
       throw new CloudError(`Could not reach Bambu Lab cloud (${(e as Error).message})`);

@@ -90,15 +90,33 @@ describe("bambu cloud login", () => {
     expect(t.svc.account().linked).toBe(true);
   });
 
-  it("tfa flow carries the csrf cookie and reads the token from a cookie", async () => {
+  it("tfa: the API host route is tried first", async () => {
     const t = setup((url, init) => {
       const p = api(url);
       if (p === "/v1/user-service/user/login") return json({ loginType: "tfa", tfaKey: "KEY123" });
-      if (url === "https://bambulab.com/api/csrf") return json({ csrfToken: "csrf-1" }, 200, [["Set-Cookie", "csrf=abc; Path=/; HttpOnly"], ["Set-Cookie", "sess=def; Path=/"]]);
+      if (p === "/v1/user-service/user/tfa/login") {
+        expect(JSON.parse(String(init?.body))).toEqual({ tfaKey: "KEY123", tfaCode: "654321" });
+        expect((init?.headers as Record<string, string>)["User-Agent"]).toMatch(/^Filamentry\//);
+        return json({ accessToken: TOKEN, expiresIn: 7776000 });
+      }
+      if (p === "/v1/design-user-service/my/preference") return json({ uid: "5" });
+      throw new Error(`unexpected ${url}`);
+    });
+    expect(await t.svc.login("global", "me@example.com", PASSWORD)).toBe("tfa_required");
+    expect(await t.svc.loginTfa("654321")).toBe("ok");
+    expect(t.m.calls.some((c) => c.url.startsWith("https://bambulab.com"))).toBe(false);
+  });
+
+  it("tfa: falls back to the website with the bbl_csrf_token cookie echoed in a header", async () => {
+    const t = setup((url, init) => {
+      const p = api(url);
+      if (p === "/v1/user-service/user/login") return json({ loginType: "tfa", tfaKey: "KEY123" });
+      if (p === "/v1/user-service/user/tfa/login") return json({ message: "not found" }, 404);
+      if (url === "https://bambulab.com/api/csrf") return new Response(null, { status: 204, headers: [["Set-Cookie", "bbl_csrf_token=abc%3D; Path=/"], ["Set-Cookie", "sess=def; Path=/"]] });
       if (url === "https://bambulab.com/api/sign-in/tfa") {
         const h = init?.headers as Record<string, string>;
-        expect(h.Cookie).toBe("csrf=abc; sess=def");
-        expect(h["X-CSRF-Token"]).toBe("csrf-1");
+        expect(h.Cookie).toBe("bbl_csrf_token=abc%3D; sess=def");
+        expect(h["x-bbl-csrf-token"]).toBe("abc=");
         expect(JSON.parse(String(init?.body))).toEqual({ tfaKey: "KEY123", tfaCode: "654321" });
         return json({}, 200, [["Set-Cookie", `token=${TOKEN}; Path=/; HttpOnly`]]);
       }
@@ -110,8 +128,21 @@ describe("bambu cloud login", () => {
     expect(t.svc.account().uid).toBe("5");
   });
 
+  it("tfa: a wrong code on the API host stops without trying the website", async () => {
+    const calls: string[] = [];
+    const cloud = new BambuCloud(async (url) => {
+      calls.push(url);
+      return json({ error: "Incorrect code" }, 400);
+    });
+    const err = await cloud.loginTfa("global", "k", "000000").catch((e) => e);
+    expect(err).toBeInstanceOf(CloudError);
+    expect(err.message).toContain("not accepted");
+    expect(calls).toHaveLength(1);
+  });
+
   it("tfa failure returns the status and a sanitized excerpt", async () => {
     const cloud = new BambuCloud(async (url) => {
+      if (url.includes("/tfa/login")) return json({}, 404);
       if (url.endsWith("/api/csrf")) return json({});
       return new Response(`{"error":"bad code","token":"${TOKEN}"}`, { status: 400 });
     });
@@ -177,6 +208,7 @@ const CHALLENGE = `<!DOCTYPE html><html lang="en-US"><head><title>Just a moment.
 describe("browser check and token sign-in", () => {
   it("a Cloudflare challenge on the tfa step becomes a bot_check error without HTML", async () => {
     const cloud = new BambuCloud(async (url) => {
+      if (url.includes("/tfa/login")) return json({}, 404);
       if (url.endsWith("/api/csrf")) return json({ csrfToken: "c" });
       return new Response(CHALLENGE, { status: 403, headers: { "Content-Type": "text/html", "cf-mitigated": "challenge" } });
     });
@@ -189,12 +221,13 @@ describe("browser check and token sign-in", () => {
 
   it("detects the challenge page by its body too, and on the csrf call", async () => {
     let calls = 0;
-    const cloud = new BambuCloud(async () => {
+    const cloud = new BambuCloud(async (url) => {
       calls++;
+      if (url.includes("/tfa/login")) return json({}, 404);
       return new Response(CHALLENGE, { status: 403 });
     });
     await expect(cloud.loginTfa("global", "k", "123456")).rejects.toBeInstanceOf(BotCheckError);
-    expect(calls).toBe(1); // stops at the csrf call, no retries
+    expect(calls).toBe(2); // API host, then the csrf call; no retries
   });
 
   it("an ordinary 403 with JSON is not treated as a browser check", async () => {
