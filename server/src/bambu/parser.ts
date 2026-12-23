@@ -19,7 +19,10 @@ export interface AmsTray {
 
 export interface AmsUnit {
   id: number;
+  /** Bambu's humidity level (1 to 5). */
   humidity: number | null;
+  /** Relative humidity in percent, sent by newer AMS units (AMS 2 Pro, AMS HT). */
+  humidityPct: number | null;
   temp: number | null;
   trays: AmsTray[];
 }
@@ -196,6 +199,7 @@ export function parseSummary(state: Obj): PrintSummary {
     ams: units.filter(isObj).map((u) => ({
       id: num(u.id) ?? 0,
       humidity: num(u.humidity),
+      humidityPct: num(u.humidity_raw),
       temp: num(u.temp),
       trays: (Array.isArray(u.tray) ? u.tray : []).map(parseTray),
     })),

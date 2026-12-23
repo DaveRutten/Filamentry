@@ -3,14 +3,16 @@ import { api } from "../api";
 import { Dialog } from "../components/Dialog";
 import { Icon } from "../components/Icon";
 import { Select } from "../components/Select";
-import { Meter } from "../components/Swatch";
 import { useToast } from "../components/Toast";
 import { fmtAge, fmtDateTime, fmtNumber } from "../format";
 import { t, type Key } from "../i18n";
+import type { RecentPrint } from "../overview/types";
 import type { PrinterEntry } from "../store";
 import type { ConnStatus, FtpsResult, RawMessage, Summary } from "../types";
-import { AmsPanel } from "../usage/AmsPanel";
-import { firmwareRows, type FwRow } from "../usage/firmware";
+import { AmsClimate, AmsPanel, unitLetter } from "../usage/AmsPanel";
+import { amsFamilies, firmwareRows, type FwRow } from "../usage/firmware";
+import { lastPrintFor, maskSerial, printerModel } from "../usage/printerHelpers";
+import { PrintStatus } from "../usage/PrintStatus";
 
 const statusLabel: Record<ConnStatus, Key> = {
   connected: "status.connected",
@@ -23,6 +25,18 @@ interface Props { printers: PrinterEntry[]; loaded: boolean; error: string | nul
 
 export function PrintersScreen({ printers, loaded, error, reload }: Props) {
   const [dialog, setDialog] = useState<null | "new" | PrinterEntry>(null);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [recent, setRecent] = useState<RecentPrint[] | null>(null);
+  const stamp = printers.map((p) => `${p.id}:${p.snapshot.summary.gcodeState}`).join(",");
+
+  // The history knows what the last print used; refresh when a printer changes state.
+  useEffect(() => {
+    let alive = true;
+    api.get<{ prints: RecentPrint[] }>("/api/overview/recent-prints?limit=20").then((r) => { if (alive) setRecent(r.prints); }, () => undefined);
+    return () => { alive = false; };
+  }, [stamp]);
+
+  const current = printers.find((p) => p.id === picked) ?? printers[0] ?? null;
 
   return (
     <>
@@ -31,7 +45,6 @@ export function PrintersScreen({ printers, loaded, error, reload }: Props) {
           <h1 className="page-title">{t("printers.title")}</h1>
           <p className="lede">{t("printers.lede")}</p>
         </div>
-        <button type="button" className="btn" onClick={() => setDialog("new")}><Icon name="plus" />{t("printers.add")}</button>
       </header>
       {error ? <div className="notice warn" role="alert">{t("printers.loadFailed")}: {error}</div> : null}
       {loaded && printers.length === 0 && !error ? (
@@ -41,9 +54,28 @@ export function PrintersScreen({ printers, loaded, error, reload }: Props) {
           <button type="button" className="btn" onClick={() => setDialog("new")}><Icon name="plus" />{t("printers.add")}</button>
         </div>
       ) : null}
-      <div className="stack">
-        {printers.map((p) => <PrinterCard key={p.id} printer={p} onEdit={() => setDialog(p)} onChanged={reload} />)}
-      </div>
+      {printers.length > 0 ? (
+        <nav className="pg-tabs" aria-label={t("printers.title")}>
+          {printers.map((p) => {
+            const model = printerModel(p.serial);
+            const on = p.id === current?.id;
+            return (
+              <button key={p.id} type="button" className={`pg-tab${on ? " is-on" : ""}`} aria-pressed={on} onClick={() => setPicked(p.id)}>
+                <span className={`pg-dot is-${p.snapshot.status}`} aria-hidden="true" />
+                <span className="pg-tab-text">
+                  <strong>{p.name}</strong>
+                  <span className="muted small">{[model, t(statusLabel[p.snapshot.status])].filter(Boolean).join(" · ")}</span>
+                </span>
+              </button>
+            );
+          })}
+          <button type="button" className="pg-tab is-add" onClick={() => setDialog("new")}>
+            <Icon name="plus" />
+            <span className="pg-tab-text"><strong>{t("printers.add")}</strong></span>
+          </button>
+        </nav>
+      ) : null}
+      {current ? <PrinterView key={current.id} printer={current} recent={recent} onEdit={() => setDialog(current)} onChanged={reload} /> : null}
       {dialog ? <PrinterDialog existing={dialog === "new" ? null : dialog} onClose={() => setDialog(null)} onSaved={async () => { setDialog(null); await reload(); }} /> : null}
     </>
   );
@@ -108,7 +140,17 @@ function PrinterDialog({ existing, onClose, onSaved }: { existing: PrinterEntry 
   );
 }
 
-function PrinterCard({ printer, onEdit, onChanged }: { printer: PrinterEntry; onEdit: () => void; onChanged: () => Promise<void> }) {
+function trayText(s: Summary): string | undefined {
+  if (s.trayNowKind === "external") return t("printers.print.trayExternal");
+  if (s.trayNowKind === "ams") return t("printers.print.trayAms", { ams: unitLetter(s.trayNowAms ?? 0), slot: (s.trayNowSlot ?? 0) + 1 });
+  return undefined;
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return <><dt>{label}</dt><dd>{children}</dd></>;
+}
+
+function PrinterView({ printer, recent, onEdit, onChanged }: { printer: PrinterEntry; recent: RecentPrint[] | null; onEdit: () => void; onChanged: () => Promise<void> }) {
   const toast = useToast();
   const snap = printer.snapshot;
   const s = snap.summary;
@@ -142,39 +184,87 @@ function PrinterCard({ printer, onEdit, onChanged }: { printer: PrinterEntry; on
   };
 
   const live = snap.status === "connected" || snap.status === "connecting";
-  const chipCls = snap.status === "connected" ? "ok live" : snap.status === "error" ? "warn" : "";
+  const model = printerModel(printer.serial);
+  const fw = firmwareRows(s.firmware);
+  const main = fw.find((r) => r.part === "printer");
+  const families = amsFamilies(s.firmware);
+  const hasSlots = s.ams.length > 0 || !!s.externalSpool;
+  const last = lastPrintFor(printer.name, recent);
 
   return (
-    <section className="card printer" aria-label={printer.name}>
-      <header className="printer-head">
-        <div className="printer-title">
-          <h2 className="panel-title">{printer.name}</h2>
-          <span className={`chip ${chipCls}`}><span className="dot" />{t(statusLabel[snap.status])}</span>
-          <span className="code">{printer.connection === "lan" ? t("printers.card.lan") : t("printers.card.cloud")}</span>
-          {printer.host ? <span className="code">{printer.host}</span> : null}
-          <span className="code">{printer.serial}</span>
-          {printer.accessCodeHint ? <span className="code">{printer.accessCodeHint}</span> : null}
-        </div>
-        <div className="row">
-          {live
-            ? <button type="button" className="btn ghost" onClick={() => void act("disconnect")}>{t("printers.disconnect")}</button>
-            : <button type="button" className="btn" onClick={() => void act("connect")}><Icon name="plug" />{t("printers.connect")}</button>}
-          <button type="button" className="btn ghost" onClick={() => void runFtps()} disabled={ftpsBusy || !printer.host}>{ftpsBusy ? t("printers.ftpsRunning") : t("printers.ftps")}</button>
-          <button type="button" className="btn icon quiet" aria-label={t("printers.edit")} onClick={onEdit}><Icon name="pencil" /></button>
-          <button type="button" className="btn icon quiet" aria-label={t("printers.remove")} onClick={() => setConfirmRemove(true)}><Icon name="trash" /></button>
-        </div>
-      </header>
-
+    <section className="pg" aria-label={printer.name}>
       {snap.lastError ? <div className="notice warn" role="alert">{snap.lastError}</div> : null}
-      <p className="small muted">{snap.lastMessageAt ? t("printers.card.lastMessage", { when: fmtAge(snap.lastMessageAt) }) : t("printers.card.noMessage")}</p>
+
+      <div className="pg-top">
+        <div className="card pg-status">
+          {snap.lastMessageAt || snap.status === "connected"
+            ? <PrintStatus name={printer.name} model={model} snap={snap} last={last} variant="page" trayText={trayText(s)} />
+            : <p className="muted">{t("printers.card.noMessage")}</p>}
+          {snap.status === "connected" && !snap.lastMessageAt ? <p className="muted small">{t("printers.print.waiting")}</p> : null}
+        </div>
+        <section className="card pg-card pg-side">
+          <h3 className="pg-h">{t("printers.card.printer")}</h3>
+          <dl className="pg-dl">
+            <Row label={t("printers.row.name")}>{printer.name}</Row>
+            {model ? <Row label={t("printers.row.model")}>{model}</Row> : null}
+            {main?.version ? <Row label={t("printers.row.firmware")}><span className="num">{main.version}</span></Row> : null}
+            {s.printType ? <Row label={t("printers.row.printSource")}><span className="num">{s.printType}</span></Row> : null}
+            <Row label={t("printers.row.status")}><span className={`pg-status-v is-${snap.status}`}><span className={`pg-dot is-${snap.status}`} aria-hidden="true" />{t(statusLabel[snap.status])}</span></Row>
+            <Row label={t("printers.row.lastMessage")}>{snap.lastMessageAt ? fmtAge(snap.lastMessageAt) : t("printers.card.noMessage")}</Row>
+            <Row label={t("printers.row.link")}>{printer.connection === "lan" ? t("printers.card.lan") : t("printers.card.cloud")}</Row>
+            {printer.host ? <Row label={t("printers.row.address")}><span className="num">{printer.host}</span></Row> : null}
+            <Row label={t("printers.row.serial")}><span className="num">{maskSerial(printer.serial)}</span></Row>
+            <Row label={t("printers.row.code")}>{printer.accessCodeSet ? t("printers.code.set") : t("printers.code.notSet")}</Row>
+          </dl>
+          <div className="pg-actions">
+            {live
+              ? <button type="button" className="btn ghost" onClick={() => void act("disconnect")}>{t("printers.disconnect")}</button>
+              : <button type="button" className="btn" onClick={() => void act("connect")}><Icon name="plug" />{t("printers.connect")}</button>}
+            <button type="button" className="btn ghost" onClick={() => void runFtps()} disabled={ftpsBusy || !printer.host}>{ftpsBusy ? t("printers.ftpsRunning") : t("printers.ftps")}</button>
+            <button type="button" className="btn ghost" onClick={onEdit}><Icon name="pencil" />{t("printers.edit")}</button>
+            <button type="button" className="btn quiet" onClick={() => setConfirmRemove(true)}><Icon name="trash" />{t("printers.remove")}</button>
+          </div>
+        </section>
+      </div>
 
       {snap.lastMessageAt ? (
-        <div className="printer-grid">
-          <PrintBlock s={s} />
-          <FirmwareBlock s={s} />
+        <div className="card pg-filament">
+          <div className="pg-head"><h2 className="pg-h">{t("printers.filament.title")}</h2><span className="muted small">{t("printers.filament.hint")}</span></div>
+          <AmsPanel printerId={printer.id} s={s} stamp={slotStamp(s)} online={snap.status === "connected"} />
         </div>
-      ) : snap.status === "connected" ? <p className="muted">{t("printers.print.waiting")}</p> : null}
-      {snap.lastMessageAt ? <AmsPanel printerId={printer.id} s={s} stamp={slotStamp(s)} /> : null}
+      ) : null}
+
+      <div className="pg-grid">
+        <section className="card pg-card">
+          <h3 className="pg-h">{t("printers.ams.units")}</h3>
+          {!snap.lastMessageAt ? <p className="muted small">{t("printers.print.waiting")}</p> : !hasSlots ? <p className="muted small">{t("printers.ams.none")}</p> : (
+            <ul className="pg-list">
+              {s.ams.map((u) => (
+                <li key={u.id}>
+                  <span className="pg-li-main">
+                    <strong>{t("printers.ams.unit", { n: unitLetter(u.id) })}{families.get(u.id) ? ` · ${families.get(u.id)}` : ""}</strong>
+                    <span className="muted small">{t("printers.ams.slotsN", { n: u.trays.length })}</span>
+                  </span>
+                  <span className="pg-li-end pg-climate">
+                    <AmsClimate unit={u} />
+                  </span>
+                </li>
+              ))}
+              {s.externalSpool ? (
+                <li>
+                  <span className="pg-li-main"><strong>{t("printers.ams.external")}</strong><span className="muted small">{t("printers.ams.externalSub")}</span></span>
+                </li>
+              ) : null}
+            </ul>
+          )}
+        </section>
+
+        <section className="card pg-card">
+          <h3 className="pg-h">{t("printers.fw.title")}</h3>
+          {s.firmware.length === 0 ? <p className="small muted">{t("printers.fw.none")}</p> : <FirmwareList rows={fw} />}
+        </section>
+
+      </div>
 
       {ftps ? <FtpsBlock r={ftps} /> : null}
       <RawMessages printerId={printer.id} open={rawOpen} setOpen={setRawOpen} stamp={snap.lastMessageAt} />
@@ -192,80 +282,26 @@ function PrinterCard({ printer, onEdit, onChanged }: { printer: PrinterEntry; on
   );
 }
 
-function Fig({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div className="stat"><b className="num">{children}</b><span>{label}</span></div>;
-}
-
-function PrintBlock({ s }: { s: Summary }) {
-  const tray =
-    s.trayNowKind === "none" ? t("printers.print.trayNone")
-    : s.trayNowKind === "external" ? t("printers.print.trayExternal")
-    : s.trayNowKind === "ams" ? t("printers.print.trayAms", { ams: String.fromCharCode(65 + (s.trayNowAms ?? 0)), slot: (s.trayNowSlot ?? 0) + 1 })
-    : "–";
-  const failed = s.failReason && s.failReason !== "0";
-  return (
-    <div>
-      <h3 className="eyebrow block-title">{t("printers.print.title")}</h3>
-      <div className="print-state">
-        <span className="chip">{s.gcodeState ?? "–"}</span>
-        <span className="job" title={s.gcodeFile ?? undefined}>{s.subtaskName ?? s.gcodeFile ?? "–"}</span>
-      </div>
-      <div className="progress-row">
-        <Meter value={s.percent} label={t("printers.print.progress")} />
-        <span className="num">{fmtNumber(s.percent, { maximumFractionDigits: 0 })}<small className="muted"> %</small></span>
-      </div>
-      <div className="stats">
-        <Fig label={t("printers.print.layer")}>{fmtNumber(s.layer, { maximumFractionDigits: 0 })}<small> / {fmtNumber(s.totalLayers, { maximumFractionDigits: 0 })}</small></Fig>
-        <Fig label={t("printers.print.remaining")}>{fmtNumber(s.remainingTime, { maximumFractionDigits: 0 })}<small> {t("printers.print.remainingUnit")}?</small></Fig>
-        <Fig label={t("printers.print.activeTray")}><span className="tray-now">{tray}</span></Fig>
-      </div>
-      {failed ? <p className="small"><span className="chip warn">{t("printers.print.fail")}: {s.failReason}</span></p> : null}
-      {s.printType ? <p className="small muted mono">{s.printType}</p> : null}
-    </div>
-  );
-}
-
-function FirmwareBlock({ s }: { s: Summary }) {
-  return (
-    <div>
-      <h3 className="eyebrow block-title">{t("printers.fw.title")}</h3>
-      {s.firmware.length === 0 ? <p className="small muted">{t("printers.fw.none")}</p> : <FirmwareList rows={firmwareRows(s.firmware)} />}
-    </div>
-  );
-}
-
 function fwLabel(r: FwRow): string {
   if (r.part === "ams") return r.unit ?? r.raw;
   if (r.part === "other") return r.raw;
   return t(`printers.fw.part.${r.part}`);
 }
 
-/** The printer firmware as the headline (the version the Bambu app shows), the parts below it. */
+/** One row per part: the readable name, a muted line with the hardware revision, the version right-aligned in mono. */
 function FirmwareList({ rows }: { rows: FwRow[] }) {
-  const main = rows[0]?.part === "printer" ? rows[0] : null;
-  const parts = main ? rows.slice(1) : rows;
   return (
-    <div className="fw">
-      {main ? (
-        <div className="fw-main" title={main.raw}>
-          <span className="fw-main-label">{t("printers.fw.part.printer")}</span>
-          <span className="fw-main-ver num">{main.version ?? "–"}</span>
-        </div>
-      ) : null}
-      {parts.length > 0 ? (
-        <dl className="fw-parts">
-          {parts.map((r, i) => (
-            <div key={`${r.raw}-${i}`} className="fw-row" title={r.raw}>
-              <dt>{fwLabel(r)}</dt>
-              <dd>
-                <span className="num">{r.version ?? "–"}</span>
-                {r.hardware ? <span className="fw-hw" title={t("printers.fw.hardware")}>{r.hardware}</span> : <span className="fw-hw is-empty" aria-hidden="true" />}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      ) : null}
-    </div>
+    <ul className="pg-fw">
+      {rows.map((r, i) => (
+        <li key={`${r.raw}-${i}`} title={r.raw}>
+          <span className="pg-li-main">
+            <strong>{fwLabel(r)}</strong>
+            {r.hardware ? <span className="muted small">{t("printers.fw.hardwareN", { hw: r.hardware })}</span> : null}
+          </span>
+          <span className="num pg-fw-ver">{r.version ?? "–"}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

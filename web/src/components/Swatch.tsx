@@ -7,9 +7,9 @@ export function Swatch({ color, cols = [], empty = false, label }: { color: stri
 }
 
 /** 10 segments, never a smooth bar. */
-export function Meter({ value, warnBelow, label }: { value: number | null; warnBelow?: number; label: string }) {
+export function Meter({ value, warnBelow, warn: warnProp, label }: { value: number | null; warnBelow?: number; warn?: boolean; label: string }) {
   const on = value === null || value < 0 ? 0 : Math.round(Math.min(100, value) / 10);
-  const warn = value !== null && value >= 0 && warnBelow !== undefined && value < warnBelow;
+  const warn = warnProp ?? (value !== null && value >= 0 && warnBelow !== undefined && value < warnBelow);
   return (
     <span className={`meter${warn ? " is-warn" : ""}`} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value ?? undefined}>
       {Array.from({ length: 10 }, (_, i) => <i key={i} className={i < on ? "on" : undefined} />)}

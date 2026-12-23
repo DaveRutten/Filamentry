@@ -6,7 +6,7 @@ export interface AmsTray {
   trayUuid: string | null; tagUid: string | null; rfid: boolean; trayInfoIdx: string | null;
   subBrands: string | null; weight: number | null; diameter: number | null; remain: number | null;
 }
-export interface AmsUnit { id: number; humidity: number | null; temp: number | null; trays: AmsTray[] }
+export interface AmsUnit { id: number; humidity: number | null; humidityPct?: number | null; temp: number | null; trays: AmsTray[] }
 export interface Summary {
   gcodeState: string | null; percent: number | null; layer: number | null; totalLayers: number | null;
   remainingTime: number | null; subtaskName: string | null; gcodeFile: string | null; printType: string | null;

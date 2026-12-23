@@ -17,6 +17,7 @@
         {
           "id": "0",
           "humidity": "4",
+          "humidity_raw": "28",
           "temp": "27.5",
           "tray": [
             { "id": "0", "tray_type": "PLA", "tray_color": "FF0000FF", "tray_uuid": "ABCDEF0123456789ABCDEF0123456789", "tag_uid": "1A2B3C4D5E6F7A8B", "tray_info_idx": "GFA00", "tray_sub_brands": "PLA Basic", "tray_weight": "1000", "tray_diameter": "1.75", "remain": 80 },
