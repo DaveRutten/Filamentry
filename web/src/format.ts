@@ -56,6 +56,9 @@ export function swatchBackground(color: string | null, cols: string[]): string |
   return `linear-gradient(135deg, ${list.join(", ")})`;
 }
 
+/** A colour dot's background: like swatchBackground, grey when the colour is unknown. */
+export const dotBackground = (cols: string[]): string => swatchBackground(cols[0] ?? null, cols) ?? "#8a8f98";
+
 // ---- currency: the signed-in user's choice (Profile › Appearance). Display only, nothing is converted. ----
 export const DEFAULT_CURRENCY = "EUR";
 let currency = DEFAULT_CURRENCY;

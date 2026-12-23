@@ -2,13 +2,12 @@ import type { ReactNode } from "react";
 import { SpoolArt } from "../components/SpoolArt";
 import { Meter } from "../components/Swatch";
 import { fmtNumber, hexColor } from "../format";
-import { t } from "../i18n";
 import { artFinish, fmtGrams } from "../inventory/helpers";
-import { isLowSpool } from "../overview/helpers";
+import { t } from "../i18n";
 import { spoolHash } from "../labels/link";
+import { isLowSpool } from "../overview/helpers";
 import type { AmsTray } from "../types";
-import { basicColour, trayGrams } from "./printerHelpers";
-import type { Key } from "../i18n";
+import { colourWord, trayGrams } from "./printerHelpers";
 import type { SlotView } from "./types";
 
 export interface SlotCardProps {
@@ -75,21 +74,21 @@ export function SlotCard({ tray, label, active, slot, lowGrams, onPick, onTakeOu
         <span className="sc-name" title={spool.colorName}>{spool.colorName}</span>
         <span className="sc-line small muted">{[spool.manufacturer, spool.line || spool.material].filter(Boolean).join(" · ")}</span>
         <Grams g={spool.remaining} />
-        <Meter value={spool.percent} warnBelow={15} label={t("inv.remaining")} />
+        <Meter value={spool.percent} warn={low} label={t("inv.remaining")} />
         <span className="sc-foot"><span className="code">{spool.code}</span></span>
       </>
     );
   } else {
     link = { href: "#/printers", title: t("ov.machine.unknownSpool") };
-    const colour = basicColour(trayHex[0] ?? null);
-    const name = tray.subBrands ?? (colour ? t(`colour.${colour}` as Key) : tray.trayType ?? "–");
+    const name = tray.subBrands ?? colourWord(trayHex[0] ?? null) ?? tray.trayType ?? "–";
+    const grams = trayGrams(tray.weight, tray.remain);
     body = (
       <>
         <span className="sc-art"><SpoolArt colors={trayHex} fill={remain === null ? 1 : remain / 100} size={96} label="" /></span>
         <span className="sc-name" title={name}>{name}</span>
         <span className="sc-line small muted">{[tray.trayType, tray.rfid ? t("printers.ams.rfidYes") : t("printers.ams.rfidNo")].filter(Boolean).join(" · ")}</span>
-        {trayGrams(tray.weight, tray.remain) !== null
-          ? <Grams g={trayGrams(tray.weight, tray.remain)} />
+        {grams !== null
+          ? <Grams g={grams} />
           : remain !== null
             ? <span className="sc-g num">{fmtNumber(remain, { maximumFractionDigits: 0 })}<small> %</small></span>
             : <span className="sc-g sc-g-none small muted">{t("printers.slot.weightUnknown")}</span>}

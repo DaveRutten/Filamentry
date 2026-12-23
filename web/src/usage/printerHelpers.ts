@@ -1,3 +1,5 @@
+import { fmtDuration } from "../format";
+import { t, type Key } from "../i18n";
 import type { RecentPrint } from "../overview/types";
 import type { Summary } from "../types";
 
@@ -8,7 +10,7 @@ export function maskSerial(serial: string): string {
   return `${s.slice(0, 3)}${"•".repeat(s.length - 6)}${s.slice(-3)}`;
 }
 
-/** Model by the first three characters of a Bambu serial number (community notes; unknown prefixes give null). */
+/** Model by the first three characters of a Bambu serial number. Source: community notes, to be verified per model; unknown prefixes give null. */
 const MODEL_BY_PREFIX: Record<string, string> = {
   "00M": "X1 Carbon",
   "00W": "X1",
@@ -45,15 +47,13 @@ export function trayGrams(weight: number | null, remain: number | null): number 
 }
 
 /** Gcode states in which a print is under way. */
-export const ACTIVE_STATES: ReadonlySet<string> = new Set(["RUNNING", "PREPARE", "PAUSE"]);
+const ACTIVE_STATES: ReadonlySet<string> = new Set(["RUNNING", "PREPARE", "PAUSE"]);
 export const isPrintActive = (gcodeState: string | null): boolean => ACTIVE_STATES.has(gcodeState ?? "");
 
 /** Minutes as "74 min" or "2 h 05 min"; null when unknown. */
 export function fmtMinutes(min: number | null): string | null {
   if (min === null || !Number.isFinite(min) || min < 0) return null;
-  const m = Math.round(min);
-  if (m < 60) return `${m} min`;
-  return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
+  return fmtDuration(min * 60);
 }
 
 /** Basic colour words, for a tray Filamentry does not know: the nearest by hue, lightness and saturation. */
@@ -82,4 +82,15 @@ export function basicColour(hex: string | null): BasicColour | null {
   if (h < 255) return "blue";
   if (h < 290) return "purple";
   return "pink";
+}
+
+const COLOUR_KEY: Record<BasicColour, Key> = {
+  white: "colour.white", black: "colour.black", grey: "colour.grey", red: "colour.red", orange: "colour.orange", yellow: "colour.yellow",
+  green: "colour.green", teal: "colour.teal", blue: "colour.blue", purple: "colour.purple", pink: "colour.pink", brown: "colour.brown",
+};
+
+/** The colour word for a tray colour ("White"), or null when the colour is unknown. */
+export function colourWord(hex: string | null): string | null {
+  const c = basicColour(hex);
+  return c ? t(COLOUR_KEY[c]) : null;
 }

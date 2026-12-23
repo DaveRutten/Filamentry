@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Icon } from "../components/Icon";
 import { SpoolArt } from "../components/SpoolArt";
-import { fmtAge, fmtMoney, fmtNumber, hexColor } from "../format";
+import { fmtAge, fmtMoney, fmtNumber, dotBackground } from "../format";
 import { t, type Key } from "../i18n";
 import { artFinish, fmtGrams, fmtKg } from "../inventory/helpers";
 import type { InventorySummary, Spool } from "../inventory/types";
@@ -147,7 +147,7 @@ export function RecentTile({ prints }: { prints: RecentPrint[] | null }) {
             <li key={p.id}>
               <a className="ov-row" href={`#/prints/${encodeURIComponent(p.id)}`}>
                 <span className="ov-stack" aria-hidden="true">
-                  {p.swatches.length === 0 ? <i className="ov-dot is-empty" /> : p.swatches.slice(0, 3).map((cols, i) => <i key={i} className="ov-dot" style={{ background: cols.length > 1 ? `linear-gradient(135deg, ${cols.map((c) => hexColor(c) ?? "#8a8f98").join(", ")})` : (hexColor(cols[0]) ?? "#8a8f98") }} />)}
+                  {p.swatches.length === 0 ? <i className="ov-dot is-empty" /> : p.swatches.slice(0, 3).map((cols, i) => <i key={i} className="ov-dot" style={{ background: dotBackground(cols) }} />)}
                 </span>
                 <span className="ov-row-main">
                   <span className="ov-row-t">{p.title}</span>

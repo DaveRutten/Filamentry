@@ -202,28 +202,29 @@ function PrinterView({ printer, recent, onEdit, onChanged }: { printer: PrinterE
             : <p className="muted">{t("printers.card.noMessage")}</p>}
           {snap.status === "connected" && !snap.lastMessageAt ? <p className="muted small">{t("printers.print.waiting")}</p> : null}
         </div>
-          <section className="card pg-card pg-side">
-            <h3 className="pg-h">{t("printers.card.printer")}</h3>
-            <dl className="pg-dl">
-              <Row label={t("printers.row.name")}>{printer.name}</Row>
-              {model ? <Row label={t("printers.row.model")}>{model}</Row> : null}
-              {s.printType ? <Row label={t("printers.row.printSource")}><span className="num">{s.printType}</span></Row> : null}
-              <Row label={t("printers.row.status")}><span className={`pg-status-v is-${snap.status}`}><span className={`pg-dot is-${snap.status}`} aria-hidden="true" />{t(statusLabel[snap.status])}</span></Row>
-              <Row label={t("printers.row.lastMessage")}>{snap.lastMessageAt ? fmtAge(snap.lastMessageAt) : t("printers.card.noMessage")}</Row>
-              <Row label={t("printers.row.link")}>{printer.connection === "lan" ? t("printers.card.lan") : t("printers.card.cloud")}</Row>
-              {printer.host ? <Row label={t("printers.row.address")}><span className="num">{printer.host}</span></Row> : null}
-              <Row label={t("printers.row.serial")}><span className="num">{maskSerial(printer.serial)}</span></Row>
-              <Row label={t("printers.row.code")}>{printer.accessCodeSet ? t("printers.code.set") : t("printers.code.notSet")}</Row>
-            </dl>
-            <div className="pg-actions">
-              {live
-                ? <button type="button" className="btn ghost" onClick={() => void act("disconnect")}>{t("printers.disconnect")}</button>
-                : <button type="button" className="btn" onClick={() => void act("connect")}><Icon name="plug" />{t("printers.connect")}</button>}
-              <button type="button" className="btn ghost" onClick={() => void runFtps()} disabled={ftpsBusy || !printer.host}>{ftpsBusy ? t("printers.ftpsRunning") : t("printers.ftps")}</button>
-              <button type="button" className="btn ghost" onClick={onEdit}><Icon name="pencil" />{t("printers.edit")}</button>
-              <button type="button" className="btn quiet" onClick={() => setConfirmRemove(true)}><Icon name="trash" />{t("printers.remove")}</button>
-            </div>
-          </section>
+        <section className="card pg-card pg-side">
+          <h3 className="pg-h">{t("printers.card.printer")}</h3>
+          <dl className="pg-dl">
+            <Row label={t("printers.row.name")}>{printer.name}</Row>
+            {model ? <Row label={t("printers.row.model")}>{model}</Row> : null}
+            {main?.version ? <Row label={t("printers.row.firmware")}><span className="num">{main.version}</span></Row> : null}
+            {s.printType ? <Row label={t("printers.row.printSource")}><span className="num">{s.printType}</span></Row> : null}
+            <Row label={t("printers.row.status")}><span className={`pg-status-v is-${snap.status}`}><span className={`pg-dot is-${snap.status}`} aria-hidden="true" />{t(statusLabel[snap.status])}</span></Row>
+            <Row label={t("printers.row.lastMessage")}>{snap.lastMessageAt ? fmtAge(snap.lastMessageAt) : t("printers.card.noMessage")}</Row>
+            <Row label={t("printers.row.link")}>{printer.connection === "lan" ? t("printers.card.lan") : t("printers.card.cloud")}</Row>
+            {printer.host ? <Row label={t("printers.row.address")}><span className="num">{printer.host}</span></Row> : null}
+            <Row label={t("printers.row.serial")}><span className="num">{maskSerial(printer.serial)}</span></Row>
+            <Row label={t("printers.row.code")}>{printer.accessCodeSet ? t("printers.code.set") : t("printers.code.notSet")}</Row>
+          </dl>
+          <div className="pg-actions">
+            {live
+              ? <button type="button" className="btn ghost" onClick={() => void act("disconnect")}>{t("printers.disconnect")}</button>
+              : <button type="button" className="btn" onClick={() => void act("connect")}><Icon name="plug" />{t("printers.connect")}</button>}
+            <button type="button" className="btn ghost" onClick={() => void runFtps()} disabled={ftpsBusy || !printer.host}>{ftpsBusy ? t("printers.ftpsRunning") : t("printers.ftps")}</button>
+            <button type="button" className="btn ghost" onClick={onEdit}><Icon name="pencil" />{t("printers.edit")}</button>
+            <button type="button" className="btn quiet" onClick={() => setConfirmRemove(true)}><Icon name="trash" />{t("printers.remove")}</button>
+          </div>
+        </section>
       </div>
 
       {snap.lastMessageAt ? (

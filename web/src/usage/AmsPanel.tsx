@@ -71,7 +71,7 @@ export function AmsPanel({ printerId, s, stamp, online = true, readOnly = false 
           <div className="ams-unit is-ext">
             <div className="ams-head"><h3 className="ams-name">{t("printers.ams.external")}</h3></div>
             <div className="ams-slots">
-              <SlotCard tray={s.externalSpool} label="Ext" slot={find(null, 0)} lowGrams={prefs.lowStockGrams} active={isActiveSlot(s, null, 0, online)} {...actions} />
+              <SlotCard tray={s.externalSpool} label={t("printers.ams.extShort")} slot={find(null, 0)} lowGrams={prefs.lowStockGrams} active={isActiveSlot(s, null, 0, online)} {...actions} />
             </div>
           </div>
         ) : null}

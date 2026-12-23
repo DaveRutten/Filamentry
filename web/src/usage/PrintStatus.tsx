@@ -1,9 +1,9 @@
-import { fmtAge, fmtNumber, hexColor } from "../format";
+import { fmtAge, fmtNumber, dotBackground } from "../format";
 import { t, type Key } from "../i18n";
 import { fmtGrams } from "../inventory/helpers";
 import type { RecentPrint } from "../overview/types";
 import type { ConnStatus, Snapshot } from "../types";
-import { basicColour, fmtMinutes, isPrintActive } from "./printerHelpers";
+import { colourWord, fmtMinutes, isPrintActive } from "./printerHelpers";
 
 const connLabel: Record<ConnStatus, Key> = { connected: "status.connected", connecting: "status.connecting", disconnected: "status.disconnected", error: "status.error" };
 
@@ -18,7 +18,6 @@ interface Props {
   trayText?: string;
 }
 
-const stackBg = (cols: string[]) => (cols.length > 1 ? `linear-gradient(135deg, ${cols.map((c) => hexColor(c) ?? "#8a8f98").join(", ")})` : (hexColor(cols[0]) ?? "#8a8f98"));
 
 /** The print as a hero while printing; when idle, the last print (title, when, grams, colours). */
 export function PrintStatus({ name, model, snap, last, variant, trayText }: Props) {
@@ -49,11 +48,11 @@ export function PrintStatus({ name, model, snap, last, variant, trayText }: Prop
           <div className="ps-hero">
             <ModelThumb />
             <div className="ps-hero-text">
-          <h3 className="ps-title" title={title}>{title}</h3>
-          <p className="ps-sub small muted">
-            {s.totalLayers ? t("printers.status.layerOf", { n: fmtNumber(s.layer ?? 0, { maximumFractionDigits: 0 }), total: fmtNumber(s.totalLayers, { maximumFractionDigits: 0 }) }) : t("ov.machine.printing")}
-            {trayText ? ` · ${trayText}` : ""}
-          </p>
+              <h3 className="ps-title" title={title}>{title}</h3>
+              <p className="ps-sub small muted">
+                {s.totalLayers ? t("printers.status.layerOf", { n: fmtNumber(s.layer ?? 0, { maximumFractionDigits: 0 }), total: fmtNumber(s.totalLayers, { maximumFractionDigits: 0 }) }) : t("ov.machine.printing")}
+                {trayText ? ` · ${trayText}` : ""}
+              </p>
             </div>
           </div>
           <div className="ps-figs">
@@ -68,7 +67,7 @@ export function PrintStatus({ name, model, snap, last, variant, trayText }: Prop
       ) : (
         <p className="ps-sub small muted">{online ? t("printers.status.noPrint") : snap.lastMessageAt ? t("ov.machine.stale") : t(connLabel[snap.status])}</p>
       )}
-      {failed ? <p className="small"><span className="chip warn">{t("printers.print.fail")}: {s.failReason}</span></p> : null}
+      {failed && printing ? <p className="small"><span className="chip warn">{t("printers.print.fail")}: {s.failReason}</span></p> : null}
     </div>
   );
 }
@@ -122,8 +121,8 @@ function LastPrint({ snap, last, fallbackName, doneState, online }: { snap: Snap
             <ul>
               {slots.map((u, i) => (
                 <li key={i}>
-                  <i className="ov-dot" style={{ background: stackBg(u.colors.length ? u.colors : ["#8a8f98"]) }} />
-                  <span className="ps-u-name">{u.spoolCode ? u.name : [basicColour(u.colors[0] ?? null) ? t(`colour.${basicColour(u.colors[0] ?? null)}` as Key) : null, u.name].filter(Boolean).join(" · ")}</span>
+                  <i className="ov-dot" style={{ background: dotBackground(u.colors) }} />
+                  <span className="ps-u-name">{u.spoolCode ? u.name : [colourWord(u.colors[0] ?? null), u.name].filter(Boolean).join(" · ")}</span>
                   {u.spoolCode ? <span className="code">{u.spoolCode}</span> : null}
                   <span className="ps-u-g num">{u.grams === null ? "–" : <>{fmtNumber(u.grams, { maximumFractionDigits: 1 })}<small> g</small></>}</span>
                 </li>
