@@ -22,7 +22,7 @@ interface TileProps {
 }
 
 /** AMS units are A..D, the same letters as "AMS A3" elsewhere in the app; other ids (AMS HT) keep their number. */
-const unitLetter = (id: number) => (id >= 0 && id <= 3 ? String.fromCharCode(65 + id) : `#${id}`);
+export const unitLetter = (id: number) => (id >= 0 && id <= 3 ? String.fromCharCode(65 + id) : `#${id}`);
 
 function SlotTile({ tray, label, active, slot, onPick, onTakeOut }: TileProps) {
   const spool = slot?.spool ?? null;

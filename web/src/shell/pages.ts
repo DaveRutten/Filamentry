@@ -7,6 +7,7 @@ const PAGE = (id: string, hash: string): PageEntry => ({ id, hash, group: "page"
 const SET = (id: string, hash: string): PageEntry => ({ id, hash, group: "setting" });
 
 export const PAGES: PageEntry[] = [
+  PAGE("overview", "#/overview"),
   PAGE("inventory", "#/inventory"),
   PAGE("import", "#/import"),
   PAGE("printers", "#/printers"),

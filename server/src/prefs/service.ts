@@ -4,7 +4,7 @@ import { THEMES, type NotificationKind } from "../db/schema.js";
 import { LOW_STOCK } from "../inventory/weights.js";
 
 export const START_PAGES = ["overview", "inventory", "printers", "prints", "import"] as const;
-export const DEFAULT_START_PAGE = "inventory";
+export const DEFAULT_START_PAGE = "overview";
 export const DEFAULT_CURRENCY = "EUR";
 export const DEFAULT_LOW_STOCK_GRAMS = LOW_STOCK.grams;
 const MAX_LAYOUT_JSON = 20_000;
@@ -80,6 +80,8 @@ export class PrefsService {
 
   update(userId: string, patch: PrefsPatch): PrefsView {
     const row: Partial<Omit<UserPrefsRow, "userId">> = {};
+    // The column default is the old start page: a first row starts on the overview unless the patch says otherwise.
+    if (patch.startPage === undefined && !this.repo.getPrefs(userId)) row.startPage = DEFAULT_START_PAGE;
     if (patch.theme !== undefined) row.theme = patch.theme;
     if (patch.grain !== undefined) row.grain = patch.grain;
     if (patch.gradient !== undefined) row.gradient = patch.gradient;

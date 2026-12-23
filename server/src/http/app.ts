@@ -18,6 +18,8 @@ import { InventoryConflict, InventoryInvalid, InventoryNotFound } from "../inven
 import { InventoryService } from "../inventory/service.js";
 import { registerInventoryRoutes } from "./inventory-routes.js";
 import { registerUsageRoutes } from "./usage-routes.js";
+import { registerOverviewRoutes } from "./overview-routes.js";
+import { OverviewService } from "../overview/service.js";
 import { UsageService } from "../usage/index.js";
 import { registerSettingsRoutes } from "./settings-routes.js";
 import { registerUserRoutes } from "./user-routes.js";
@@ -52,6 +54,8 @@ export interface AppDeps {
   /** Optional: built from the repo when absent. Pass the one the services use so they share it. */
   notifications?: NotificationService;
   prefs?: PrefsService;
+  /** Optional: built from the repo when absent. Tests pass one with a fixed clock. */
+  overview?: OverviewService;
 }
 
 const serial = z.string().trim().regex(/^[A-Za-z0-9]{6,32}$/, "Serial number: letters and digits only");
@@ -308,6 +312,7 @@ export function buildApp(deps: AppDeps) {
   registerInventoryRoutes(app, inventory, prefs);
   registerUserRoutes(app, prefs, notifications, new SearchService(deps.repo, inventory));
   registerUsageRoutes(app, deps.usage ?? new UsageService(deps.repo, printers, inventory, bambu, { logger: deps.logger, notifier: notifications }));
+  registerOverviewRoutes(app, deps.overview ?? new OverviewService(deps.repo));
   registerSettingsRoutes(app, deps.repo);
   registerImportRoutes(app, catalog, deps.imports ?? new ImportService(deps.repo, inventory, catalog, undefined, undefined, notifications));
 

@@ -42,11 +42,11 @@ describe("preferences", () => {
   it("has defaults, takes partial updates and keeps the rest", async () => {
     const { app } = boot();
     const d = (await app.inject({ method: "GET", url: "/api/prefs" })).json();
-    expect(d).toMatchObject({ theme: "system", grain: true, gradient: true, startPage: "inventory", currency: "EUR", lowStockGrams: 150, overviewLayout: null, notifications: { print: true, stock: true, import: true, printer: true } });
+    expect(d).toMatchObject({ theme: "system", grain: true, gradient: true, startPage: "overview", currency: "EUR", lowStockGrams: 150, overviewLayout: null, notifications: { print: true, stock: true, import: true, printer: true } });
     const r = await app.inject({ method: "PUT", url: "/api/prefs", headers: H, payload: { theme: "dark", currency: "usd", notifications: { stock: false }, overviewLayout: { tiles: ["a"] } } });
     expect(r.statusCode).toBe(200);
     const after = (await app.inject({ method: "GET", url: "/api/prefs" })).json();
-    expect(after).toMatchObject({ theme: "dark", grain: true, currency: "USD", overviewLayout: { tiles: ["a"] }, notifications: { print: true, stock: false } });
+    expect(after).toMatchObject({ theme: "dark", grain: true, startPage: "overview", currency: "USD", overviewLayout: { tiles: ["a"] }, notifications: { print: true, stock: false } });
   });
 
   it("rejects bad values", async () => {

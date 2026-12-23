@@ -374,7 +374,7 @@ export const userPrefs = sqliteTable("user_prefs", {
   theme: text("theme", { enum: THEMES }).notNull().default("system"),
   grain: integer("grain", { mode: "boolean" }).notNull().default(true),
   gradient: integer("gradient", { mode: "boolean" }).notNull().default(true),
-  /** Route name without "#/": "inventory" for now, "overview" once the overview exists. */
+  /** Route name without "#/", "overview" by default. */
   startPage: text("start_page").notNull().default("inventory"),
   /** ISO 4217 code. Display only: nothing is converted. */
   currency: text("currency").notNull().default("EUR"),

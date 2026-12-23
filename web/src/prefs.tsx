@@ -5,7 +5,7 @@ import { applyAppearance, cacheAppearance, type Theme } from "./shell/appearance
 
 export type NotifKind = "print" | "stock" | "import" | "printer";
 export const NOTIF_KINDS: readonly NotifKind[] = ["print", "stock", "import", "printer"];
-export const START_PAGES = ["inventory", "import", "printers", "prints"] as const;
+export const START_PAGES = ["overview", "inventory", "import", "printers", "prints"] as const;
 export type StartPage = (typeof START_PAGES)[number];
 
 /** What GET /api/prefs returns. */
@@ -13,7 +13,7 @@ export interface Prefs {
   theme: Theme;
   grain: boolean;
   gradient: boolean;
-  /** "overview" is allowed by the server for part C; the app falls back to the inventory until it exists. */
+  /** A route name from START_PAGES. */
   startPage: string;
   currency: string;
   notifications: Record<NotifKind, boolean>;
@@ -26,7 +26,7 @@ export const DEFAULT_PREFS: Prefs = {
   theme: "system",
   grain: true,
   gradient: true,
-  startPage: "inventory",
+  startPage: "overview",
   currency: DEFAULT_CURRENCY,
   notifications: { print: true, stock: true, import: true, printer: true },
   lowStockGrams: 150,

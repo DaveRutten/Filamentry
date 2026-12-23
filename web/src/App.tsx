@@ -7,6 +7,7 @@ import { t } from "./i18n";
 import { ImportScreen } from "./screens/Import";
 import { CreateAdminScreen } from "./screens/CreateAdmin";
 import { InventoryScreen } from "./screens/Inventory";
+import { OverviewScreen } from "./screens/Overview";
 import { LoginScreen } from "./screens/Login";
 import { PrintersScreen } from "./screens/Printers";
 import { PrintsScreen } from "./screens/Prints";
@@ -35,7 +36,9 @@ function routeFromHash(): Where {
     return { route: "profile", profileTab: tab };
   }
   if (head === "profile") return { route: "profile", profileTab: parseProfileTab(sub) };
-  return { route: head === "import" || head === "printers" || head === "prints" ? head : "inventory", profileTab: "account" };
+  const bare = path === "";
+  const route: Route = head === "overview" || head === "import" || head === "printers" || head === "prints" ? head : bare ? "overview" : "inventory";
+  return { route, profileTab: "account" };
 }
 
 export function App() {
@@ -140,10 +143,12 @@ function Shell({ auth, user, onUser, onSignOut }: { auth: AuthState; user: AuthU
     startDone.current = true;
     const bare = location.hash === "" || location.hash === "#" || location.hash === "#/";
     const known = (NAV as { id: string }[]).some((n) => n.id === prefs.startPage);
-    if (bare && known && prefs.startPage !== "inventory") location.replace(`#/${prefs.startPage}`);
+    if (bare && known) location.replace(`#/${prefs.startPage}`);
   }, [prefsLoaded, prefs.startPage]);
   // A new page starts at the top, so the sticky bar never sits over a half-scrolled screen.
   useEffect(() => { scrollTo(0, 0); }, [route]);
+  // A bare address waits for the start page of the user, so the wrong page never flashes.
+  const waiting = !prefsLoaded && (location.hash === "" || location.hash === "#" || location.hash === "#/");
 
   return (
     <div className="shell">
@@ -153,11 +158,16 @@ function Shell({ auth, user, onUser, onSignOut }: { auth: AuthState; user: AuthU
         {auth.passwordLogin.mode === "always" && !auth.secure ? <div className="banner"><Icon name="lock" /><span>{t("banner.lan")}</span></div> : null}
         <TopBar printers={printers} loaded={loaded} pending={pending} user={user} onSignOut={onSignOut} />
         <div className="screen">
-          {route === "inventory" ? <InventoryScreen /> : null}
-          {route === "import" ? <ImportScreen /> : null}
-          {route === "printers" ? <PrintersScreen printers={printers} loaded={loaded} error={error} reload={reload} /> : null}
-          {route === "prints" ? <PrintsScreen /> : null}
-          {route === "profile" ? <ProfileScreen tab={where.profileTab} user={user} onUser={onUser} account={account} setAccount={setAccount} reloadPrinters={reload} /> : null}
+          {waiting ? null : (
+            <>
+              {route === "overview" ? <OverviewScreen printers={printers} printersLoaded={loaded} /> : null}
+              {route === "inventory" ? <InventoryScreen /> : null}
+              {route === "import" ? <ImportScreen /> : null}
+              {route === "printers" ? <PrintersScreen printers={printers} loaded={loaded} error={error} reload={reload} /> : null}
+              {route === "prints" ? <PrintsScreen /> : null}
+              {route === "profile" ? <ProfileScreen tab={where.profileTab} user={user} onUser={onUser} account={account} setAccount={setAccount} reloadPrinters={reload} /> : null}
+            </>
+          )}
         </div>
       </main>
       <MobileNav route={route} pending={pending} onSignOut={onSignOut} />

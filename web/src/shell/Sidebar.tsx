@@ -41,7 +41,7 @@ export function Sidebar({ route, pending, printers, loaded, account, version }: 
   const accountTone = account?.needsLogin ? "warn" : account?.linked ? "ok" : "";
   return (
     <aside className="side">
-      <a className="brand" href="#/inventory" aria-label={t("app.name")}><LogoLockup size={26} /></a>
+      <a className="brand" href="#/overview" aria-label={t("app.name")}><LogoLockup size={26} /></a>
       <nav className="nav" aria-label={t("nav.sections")}>
         {NAV.map((r) => (
           <a key={r.id} href={`#/${r.id}`} className={route === r.id ? "is-on" : undefined} aria-current={route === r.id ? "page" : undefined}>

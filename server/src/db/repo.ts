@@ -374,6 +374,11 @@ export class Repo {
     return this.db.select({ n: count() }).from(printJobs).where(this.jobsWhere(printerId, needsSpool)).get()?.n ?? 0;
   }
 
+  /** Jobs that started in [from, to), oldest first. */
+  listJobsBetween(from: number, to: number): PrintJobRow[] {
+    return this.db.select().from(printJobs).where(and(gte(printJobs.startedAt, from), lt(printJobs.startedAt, to))).orderBy(asc(printJobs.startedAt)).all();
+  }
+
   listJobsByUsageStatus(status: UsageStatus): PrintJobRow[] {
     return this.db.select().from(printJobs).where(and(eq(printJobs.usageStatus, status), sql`${printJobs.state} <> 'running'`)).orderBy(asc(printJobs.startedAt)).all();
   }

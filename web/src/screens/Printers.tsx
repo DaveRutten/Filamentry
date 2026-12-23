@@ -10,6 +10,7 @@ import { t, type Key } from "../i18n";
 import type { PrinterEntry } from "../store";
 import type { ConnStatus, FtpsResult, RawMessage, Summary } from "../types";
 import { AmsPanel } from "../usage/AmsPanel";
+import { firmwareRows, type FwRow } from "../usage/firmware";
 
 const statusLabel: Record<ConnStatus, Key> = {
   connected: "status.connected",
@@ -228,13 +229,42 @@ function FirmwareBlock({ s }: { s: Summary }) {
   return (
     <div>
       <h3 className="eyebrow block-title">{t("printers.fw.title")}</h3>
-      {s.firmware.length === 0 ? <p className="small muted">{t("printers.fw.none")}</p> : (
-        <ul className="fw">
-          {s.firmware.map((m, i) => (
-            <li key={`${m.name}-${i}`}><span className="mono">{m.name}</span><span className="mono muted">{m.swVer ?? "–"}{m.hwVer ? ` · ${m.hwVer}` : ""}</span></li>
+      {s.firmware.length === 0 ? <p className="small muted">{t("printers.fw.none")}</p> : <FirmwareList rows={firmwareRows(s.firmware)} />}
+    </div>
+  );
+}
+
+function fwLabel(r: FwRow): string {
+  if (r.part === "ams") return r.unit ?? r.raw;
+  if (r.part === "other") return r.raw;
+  return t(`printers.fw.part.${r.part}`);
+}
+
+/** The printer firmware as the headline (the version the Bambu app shows), the parts below it. */
+function FirmwareList({ rows }: { rows: FwRow[] }) {
+  const main = rows[0]?.part === "printer" ? rows[0] : null;
+  const parts = main ? rows.slice(1) : rows;
+  return (
+    <div className="fw">
+      {main ? (
+        <div className="fw-main" title={main.raw}>
+          <span className="fw-main-label">{t("printers.fw.part.printer")}</span>
+          <span className="fw-main-ver num">{main.version ?? "–"}</span>
+        </div>
+      ) : null}
+      {parts.length > 0 ? (
+        <dl className="fw-parts">
+          {parts.map((r, i) => (
+            <div key={`${r.raw}-${i}`} className="fw-row" title={r.raw}>
+              <dt>{fwLabel(r)}</dt>
+              <dd>
+                <span className="num">{r.version ?? "–"}</span>
+                {r.hardware ? <span className="fw-hw" title={t("printers.fw.hardware")}>{r.hardware}</span> : null}
+              </dd>
+            </div>
           ))}
-        </ul>
-      )}
+        </dl>
+      ) : null}
     </div>
   );
 }

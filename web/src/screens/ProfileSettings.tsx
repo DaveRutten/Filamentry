@@ -54,7 +54,7 @@ export function AppearanceTab() {
   const { prefs } = usePrefs();
   const save = useSave();
   const codes = CURRENCIES.includes(prefs.currency as (typeof CURRENCIES)[number]) ? [...CURRENCIES] : [prefs.currency, ...CURRENCIES];
-  const start = START_PAGES.includes(prefs.startPage as (typeof START_PAGES)[number]) ? prefs.startPage : "inventory";
+  const start = START_PAGES.includes(prefs.startPage as (typeof START_PAGES)[number]) ? prefs.startPage : "overview";
   return (
     <section className="card set-card" aria-label={t("profile.tab.appearance")}>
       <Row title={t("theme.label")} hint={t("set.theme.hint")}>

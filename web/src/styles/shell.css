@@ -161,5 +161,6 @@
   .sheet button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: var(--radius-sm); cursor: pointer; white-space: nowrap; }
   .sheet button:hover, .sheet button:focus-visible { background: color-mix(in srgb, var(--ink) 6%, transparent); }
   .sheet .is-danger { color: var(--warn); }
+  .sheet .nav-badge { margin-left: auto; }
   .sheet hr { border: 0; border-top: 1px solid var(--line); margin: 4px 6px; }
 }

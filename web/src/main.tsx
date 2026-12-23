@@ -10,6 +10,7 @@ import "./styles/imports.css";
 import "./styles/auth.css";
 import "./styles/shell.css";
 import "./styles/panels.css";
+import "./styles/overview.css";
 import { App } from "./App";
 import { locale } from "./i18n";
 import { applyAppearance } from "./shell/appearance";
