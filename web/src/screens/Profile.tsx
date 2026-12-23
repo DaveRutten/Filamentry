@@ -7,16 +7,26 @@ import { Icon } from "../components/Icon";
 import { useToast } from "../components/Toast";
 import { fmtAge, fmtDateTime } from "../format";
 import { t, type Key } from "../i18n";
-import type { AuthSettings, AuthUser, PasswordMode, SessionInfo } from "../types";
+import type { AuthSettings, AuthUser, BambuAccount, PasswordMode, SessionInfo } from "../types";
+import { AboutTab, AppearanceTab, ConnectionsTab, LabelsTab, NotificationsTab } from "./ProfileSettings";
 
-export type ProfileTab = "account" | "sessions" | "signin";
-const TABS: ProfileTab[] = ["account", "sessions", "signin"];
+export type ProfileTab = "account" | "sessions" | "signin" | "appearance" | "notifications" | "connections" | "labels" | "about";
+const TABS: ProfileTab[] = ["account", "sessions", "signin", "appearance", "notifications", "connections", "labels", "about"];
 
 export function parseProfileTab(segment: string | undefined): ProfileTab {
   return TABS.includes(segment as ProfileTab) ? (segment as ProfileTab) : "account";
 }
 
-export function ProfileScreen({ tab, user, onUser }: { tab: ProfileTab; user: AuthUser; onUser: (u: AuthUser) => void }) {
+interface ProfileProps {
+  tab: ProfileTab;
+  user: AuthUser;
+  onUser: (u: AuthUser) => void;
+  account: BambuAccount | null;
+  setAccount: (a: BambuAccount) => void;
+  reloadPrinters: () => Promise<void>;
+}
+
+export function ProfileScreen({ tab, user, onUser, account, setAccount, reloadPrinters }: ProfileProps) {
   return (
     <>
       <header>
@@ -33,6 +43,11 @@ export function ProfileScreen({ tab, user, onUser }: { tab: ProfileTab; user: Au
       {tab === "account" ? <AccountTab user={user} onUser={onUser} /> : null}
       {tab === "sessions" ? <SessionsTab /> : null}
       {tab === "signin" ? <SignInTab /> : null}
+      {tab === "appearance" ? <AppearanceTab /> : null}
+      {tab === "notifications" ? <NotificationsTab /> : null}
+      {tab === "connections" ? <ConnectionsTab account={account} setAccount={setAccount} reloadPrinters={reloadPrinters} /> : null}
+      {tab === "labels" ? <LabelsTab /> : null}
+      {tab === "about" ? <AboutTab /> : null}
     </>
   );
 }

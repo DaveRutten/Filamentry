@@ -20,6 +20,10 @@ import { registerInventoryRoutes } from "./inventory-routes.js";
 import { registerUsageRoutes } from "./usage-routes.js";
 import { UsageService } from "../usage/index.js";
 import { registerSettingsRoutes } from "./settings-routes.js";
+import { registerUserRoutes } from "./user-routes.js";
+import { NotificationService } from "../notifications/service.js";
+import { PrefsService } from "../prefs/service.js";
+import { SearchService } from "../search/service.js";
 import { registerImportRoutes } from "./import-routes.js";
 import { CatalogError, CatalogService } from "../catalog/service.js";
 import { ImportService } from "../imports/service.js";
@@ -45,6 +49,9 @@ export interface AppDeps {
   imports?: ImportService;
   /** Optional so existing callers keep working; built from the repo and keys when absent. */
   auth?: AuthService;
+  /** Optional: built from the repo when absent. Pass the one the services use so they share it. */
+  notifications?: NotificationService;
+  prefs?: PrefsService;
 }
 
 const serial = z.string().trim().regex(/^[A-Za-z0-9]{6,32}$/, "Serial number: letters and digits only");
@@ -82,6 +89,11 @@ export function buildApp(deps: AppDeps) {
   const { config, keys, printers, bambu } = deps;
   const app = Fastify({ loggerInstance: deps.logger });
   const auth = deps.auth ?? new AuthService(deps.repo, keys, config, deps.logger);
+  const prefs = deps.prefs ?? new PrefsService(deps.repo);
+  const notifications = deps.notifications ?? new NotificationService(deps.repo, prefs);
+  app.addHook("onClose", async () => {
+    if (!deps.notifications) notifications.close();
+  });
   app.decorateRequest("authCtx", null);
   app.decorateRequest("clientInfo", null as never);
   auth.sweep();
@@ -237,6 +249,11 @@ export function buildApp(deps: AppDeps) {
     if (keys.state !== "locked") for (const p of printers.list()) send(printers.snapshot(p.id));
     const onChange = (snap: PrinterSnapshot) => send(snap);
     printers.on("change", onChange);
+    const sendUnread = (unread: number) => res.write(`event: notifications\ndata: ${JSON.stringify({ unread })}\n\n`);
+    if (req.authCtx) {
+      sendUnread(notifications.unreadCount());
+      notifications.on("change", sendUnread);
+    }
     const sid = req.authCtx?.session.id;
     const beat = setInterval(() => {
       if (sid && !auth.sessionValid(sid)) return res.end(); // signed out, revoked or expired
@@ -247,6 +264,7 @@ export function buildApp(deps: AppDeps) {
       open.delete(res);
       clearInterval(beat);
       printers.off("change", onChange);
+      notifications.off("change", sendUnread);
     });
   });
 
@@ -287,10 +305,11 @@ export function buildApp(deps: AppDeps) {
   registerAuthRoutes(app, auth);
   const inventory = deps.inventory ?? new InventoryService(deps.repo, printers);
   const catalog = deps.catalog ?? new CatalogService(config.dataDir);
-  registerInventoryRoutes(app, inventory);
-  registerUsageRoutes(app, deps.usage ?? new UsageService(deps.repo, printers, inventory, bambu, { logger: deps.logger }));
+  registerInventoryRoutes(app, inventory, prefs);
+  registerUserRoutes(app, prefs, notifications, new SearchService(deps.repo, inventory));
+  registerUsageRoutes(app, deps.usage ?? new UsageService(deps.repo, printers, inventory, bambu, { logger: deps.logger, notifier: notifications }));
   registerSettingsRoutes(app, deps.repo);
-  registerImportRoutes(app, catalog, deps.imports ?? new ImportService(deps.repo, inventory, catalog));
+  registerImportRoutes(app, catalog, deps.imports ?? new ImportService(deps.repo, inventory, catalog, undefined, undefined, notifications));
 
   app.all("/api/*", async (_req, reply: FastifyReply) => reply.code(404).send({ error: "Not found" }));
 

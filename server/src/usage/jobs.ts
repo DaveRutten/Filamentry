@@ -5,6 +5,7 @@ import type { JobSource, JobState, UsageMethod, UsageStatus } from "../db/schema
 import { slotLabel } from "../inventory/ams.js";
 import { InventoryConflict, InventoryInvalid, InventoryNotFound } from "../inventory/errors.js";
 import type { InventoryService } from "../inventory/service.js";
+import type { Notifier } from "../notifications/service.js";
 import type { PrinterSnapshot } from "../printers/runtime.js";
 import { toBrief, type SpoolBrief } from "./brief.js";
 
@@ -122,7 +123,7 @@ export class JobService {
     private readonly repo: Repo,
     private readonly inventory: InventoryService,
     private readonly cloud: CloudSource,
-    private readonly opts: { now?: () => number; logger?: JobLogger; retryDelaysMs?: number[] } = {},
+    private readonly opts: { now?: () => number; logger?: JobLogger; retryDelaysMs?: number[]; notifier?: Notifier } = {},
   ) {}
 
   private now(): number {
@@ -340,14 +341,38 @@ export class JobService {
 
   /** The job has no usable cloud data: keep one empty row per slot that was used, for the owner to fill in. */
   private markUnknown(job: PrintJobRow): void {
-    this.repo.transaction(() => {
+    const fresh = this.repo.transaction(() => {
       const moved = this.repo.updateJobIfUsage(job.id, ["pending", "unknown"], { usageStatus: "unknown" });
-      if (!moved) return;
-      if (this.repo.listUsage([job.id]).length > 0) return;
+      if (!moved) return false;
+      if (this.repo.listUsage([job.id]).length > 0) return false;
       for (const s of job.slotsSeen) {
         this.repo.insertUsage({ jobId: job.id, spoolId: this.spoolFor(job, s), amsId: s.amsId, slotId: s.slotId, grams: null, method: "manual", material: null, color: null, booked: false });
       }
+      return true;
     });
+    if (fresh) this.notifyEnd(job.id);
+  }
+
+  /**
+   * Tells the owner how a print ended: finished and booked, stopped (with what was booked), or finished with a
+   * tray that has no spool linked (then only the "needs a spool" message, which links to Prints).
+   */
+  private notifyEnd(jobId: string): void {
+    const n = this.opts.notifier;
+    const job = this.repo.getJob(jobId);
+    if (!n || !job || job.source !== "live" || job.state === "running" || job.state === "unknown") return;
+    const rows = this.repo.listUsage([jobId]);
+    const grams = Math.round(rows.filter((r) => r.booked).reduce((a, r) => a + (r.grams ?? 0), 0));
+    const unlinked = rows.filter((r) => r.spoolId === null).length;
+    const params = { title: job.title, printer: job.printerName, grams };
+    const link = { type: "job" as const, id: jobId };
+    const dedupeKey = `job:${jobId}`;
+    if (job.state === "finished") {
+      if (unlinked > 0) n.notify({ kind: "print", level: "warning", titleKey: "notif.print_needs_spool.title", bodyKey: "notif.print_needs_spool.body", params: { ...params, count: unlinked }, link: { type: "prints" }, dedupeKey });
+      else if (job.usageStatus === "booked") n.notify({ kind: "print", level: "good", titleKey: "notif.print_finished.title", bodyKey: "notif.print_finished.body", params, link, dedupeKey });
+    } else {
+      n.notify({ kind: "print", level: job.state === "failed" ? "error" : "warning", titleKey: job.state === "failed" ? "notif.print_failed.title" : "notif.print_cancelled.title", bodyKey: "notif.print_stopped.body", params, link, dedupeKey });
+    }
   }
 
   /** The spool in a slot during a job: the one seen when the slot was first used, else the one sitting there now. */
@@ -413,7 +438,10 @@ export class JobService {
       }
       return true;
     });
-    if (ok) this.log.info({ jobId: job.id, state, cloudStatus: task.status }, "print usage booked");
+    if (ok) {
+      this.log.info({ jobId: job.id, state, cloudStatus: task.status }, "print usage booked");
+      this.notifyEnd(job.id);
+    }
   }
 
   /** Writes the `used` event for a row and marks it booked. Call inside a transaction. */

@@ -13,6 +13,8 @@ import { openDatabase } from "../src/db/index.js";
 import { Repo } from "../src/db/repo.js";
 import { buildApp, createBambuCloud } from "../src/http/app.js";
 import { InventoryService } from "../src/inventory/service.js";
+import { NotificationService } from "../src/notifications/service.js";
+import { PrefsService } from "../src/prefs/service.js";
 import { createLogger } from "../src/logger.js";
 import { PrinterService } from "../src/printers/service.js";
 import type { PrinterSnapshot } from "../src/printers/runtime.js";
@@ -142,11 +144,12 @@ function boot(opts: { retryDelaysMs?: number[] } = {}) {
   const cloud = new FakeCloud();
   const clock = { now: T0 };
   const inv = new InventoryService(env.repo, printers, () => clock.now);
-  const usage = new UsageService(env.repo, printers, inv, cloud, { now: () => clock.now, retryDelaysMs: opts.retryDelaysMs ?? [] });
+  const notes = new NotificationService(env.repo, new PrefsService(env.repo), () => clock.now);
+  const usage = new UsageService(env.repo, printers, inv, cloud, { now: () => clock.now, retryDelaysMs: opts.retryDelaysMs ?? [], notifier: notes });
   usage.start();
   const advance = (ms: number) => (clock.now += ms);
   const push = (o: SnapIn) => printers.push(snapshot(printer.id, o));
-  return { env, service, printer, printers, cloud, clock, inv, usage, advance, push };
+  return { env, service, printer, printers, cloud, clock, inv, usage, advance, push, notes };
 }
 type Ctx = ReturnType<typeof boot>;
 
@@ -949,5 +952,85 @@ describe("linking spools to a print afterwards", () => {
     expect([remaining(t, a!.id), remaining(t, b!.id)]).toEqual([300, 280]);
     t.usage.jobs.updateUsage(job.id, row, { spoolId: a!.id });
     expect([remaining(t, a!.id), remaining(t, b!.id)]).toEqual([280, 300]);
+  });
+});
+
+describe("notifications from usage", () => {
+  const list = (t: Ctx) => t.notes.list("all", 50, 0).notifications;
+
+  it("a finished print that was booked says so once, with the grams, and links to the print", async () => {
+    const t = boot();
+    withRedSpool(t);
+    t.push({ state: "RUNNING", percent: 40, title: "benchy", trayNow: 0, trays: [{ slot: 0, ...RED }] });
+    t.cloud.tasksList = [task({ start: T0, slots: [{ ams: 0, slot: 0, weight: 13.4 }] })];
+    t.push({ state: "FINISH", percent: 100, title: "benchy", trayNow: 0, trays: [{ slot: 0, ...RED }] });
+    await t.usage.jobs.idle();
+    t.push({ state: "FINISH", percent: 100, title: "benchy", trayNow: 0, trays: [{ slot: 0, ...RED }] });
+    await t.usage.jobs.idle();
+    const n = list(t).filter((x) => x.kind === "print");
+    expect(n).toHaveLength(1);
+    expect(n[0]).toMatchObject({ level: "good", titleKey: "notif.print_finished.title", params: { title: "benchy", grams: 13 }, link: { type: "job", id: firstJob(t).id } });
+  });
+
+  it("a cancelled print says what was booked", async () => {
+    const t = boot();
+    withRedSpool(t);
+    t.push({ state: "RUNNING", percent: 50, title: "benchy", trayNow: 0, trays: [{ slot: 0, ...RED }] });
+    t.cloud.tasksList = [task({ start: T0, status: 3, slots: [{ ams: 0, slot: 0, weight: 20 }] })];
+    t.push({ state: "FAILED", percent: 50, title: "benchy", trayNow: 0, trays: [{ slot: 0, ...RED }] });
+    await t.usage.jobs.idle();
+    const n = list(t).filter((x) => x.kind === "print");
+    expect(n).toHaveLength(1);
+    expect(n[0]!.level).toBe("error");
+    expect(n[0]!.titleKey).toBe("notif.print_failed.title");
+    expect(n[0]!.params.grams).toBe(10);
+  });
+
+  it("a print with a tray that has no spool asks for one and links to Prints", async () => {
+    const t = boot();
+    t.push({ state: "RUNNING", percent: 50, trayNow: 0, trays: [{ slot: 0, ...RED }] });
+    t.cloud.tasksList = [task({ start: T0, slots: [{ ams: 0, slot: 0, weight: 12 }] })];
+    t.push({ state: "FINISH", percent: 100, trayNow: 0, trays: [{ slot: 0, ...RED }] });
+    await t.usage.jobs.idle();
+    const n = list(t).filter((x) => x.kind === "print");
+    expect(n).toHaveLength(1);
+    expect(n[0]).toMatchObject({ level: "warning", titleKey: "notif.print_needs_spool.title", link: { type: "prints", id: null } });
+  });
+
+  it("a switched-off kind creates nothing", async () => {
+    const t = boot();
+    t.env.repo.insertFirstUser({ id: "u1", username: "a", displayName: "A", passwordHash: "x", oidcIssuer: null, oidcSub: null, oidcLinkedAt: null, createdAt: 1, updatedAt: 1 });
+    new PrefsService(t.env.repo).update("u1", { notifications: { print: false } });
+    withRedSpool(t);
+    t.push({ state: "RUNNING", percent: 40, trayNow: 0, trays: [{ slot: 0, ...RED }] });
+    t.cloud.tasksList = [task({ start: T0, slots: [{ ams: 0, slot: 0, weight: 13.4 }] })];
+    t.push({ state: "FINISH", percent: 100, trayNow: 0, trays: [{ slot: 0, ...RED }] });
+    await t.usage.jobs.idle();
+    expect(list(t)).toHaveLength(0);
+  });
+
+  it("a spool that drops below the threshold notifies once, when it crosses the threshold", async () => {
+    const t = boot();
+    const s = withRedSpool(t, 300);
+    t.inv.adjust(s.id, { deltaGrams: -100 });
+    expect(list(t)).toHaveLength(0);
+    t.inv.adjust(s.id, { deltaGrams: -80 });
+    t.inv.adjust(s.id, { deltaGrams: -20 });
+    const n = list(t).filter((x) => x.kind === "stock");
+    expect(n).toHaveLength(1);
+    expect(n[0]).toMatchObject({ level: "warning", params: { code: s.code, grams: 120 }, link: { type: "spool", id: s.id } });
+  });
+
+  it("an unknown tray loaded into a known slot notifies; the first look after a start does not", () => {
+    const t = boot();
+    t.push({ state: "IDLE", trays: [{ slot: 0, ...RED }] });
+    expect(list(t)).toHaveLength(0);
+    t.push({ state: "IDLE", trays: [{ slot: 0, ...BLUE }] });
+    t.push({ state: "IDLE", trays: [{ slot: 0, ...BLUE }] });
+    const n = list(t);
+    expect(n).toHaveLength(1);
+    expect(n[0]).toMatchObject({ kind: "stock", titleKey: "notif.unknown_spool.title", link: { type: "printer", id: t.printer.id } });
+    expect(JSON.stringify(n[0])).not.toContain("87654321");
+    expect(JSON.stringify(n[0])).not.toContain("10.0.0.5");
   });
 });

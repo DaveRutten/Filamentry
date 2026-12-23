@@ -1,5 +1,6 @@
 import type { Repo } from "../db/repo.js";
 import type { InventoryService } from "../inventory/service.js";
+import type { Notifier } from "../notifications/service.js";
 import type { PrinterSnapshot } from "../printers/runtime.js";
 import { JobService, type CloudSource, type JobLogger } from "./jobs.js";
 import { SlotService, type SlotPrinters } from "./slots.js";
@@ -21,9 +22,9 @@ export class UsageService {
     private readonly printers: SlotPrinters & Emitter,
     inventory: InventoryService,
     cloud: CloudSource,
-    private readonly opts: { now?: () => number; logger?: JobLogger; retryDelaysMs?: number[] } = {},
+    private readonly opts: { now?: () => number; logger?: JobLogger; retryDelaysMs?: number[]; notifier?: Notifier } = {},
   ) {
-    this.slots = new SlotService(repo, printers, inventory, opts.now);
+    this.slots = new SlotService(repo, printers, inventory, opts.now, opts.notifier);
     this.jobs = new JobService(repo, inventory, cloud, opts);
   }
 

@@ -57,7 +57,7 @@ export function Sidebar({ route, pending, printers, loaded, account, version }: 
             <span className="conn-text">{conn.text}</span>
           </a>
         ) : null}
-        <a className={`chip account-pill ${accountTone}`} href="#/bambu" title={t("status.account")}>
+        <a className={`chip account-pill ${accountTone}`} href="#/profile/connections" title={t("status.account")}>
           <span className="dot" />
           <span className="conn-text">{account?.needsLogin ? t("status.accountNeedsLogin") : account?.linked ? t("status.accountLinked") : t("status.accountNone")}</span>
         </a>
@@ -68,7 +68,7 @@ export function Sidebar({ route, pending, printers, loaded, account, version }: 
             </svg>
             <span className="num">{version ? `Filamentry ${version}` : "Filamentry"}</span>
           </a>
-          <a className="support" href="#/about" title={t("user.support")} aria-label={t("user.support")}><Heart size={16} /></a>
+          <a className="support" href="#/profile/about" title={t("user.support")} aria-label={t("user.support")}><Heart size={16} /></a>
         </div>
       </div>
     </aside>

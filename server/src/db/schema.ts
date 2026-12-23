@@ -362,3 +362,61 @@ export const authSettings = sqliteTable("auth_settings", {
   /** Set after a complete OIDC sign-in or link worked once. Needed before password login can be turned off. */
   oidcVerifiedAt: integer("oidc_verified_at"),
 });
+
+// ---- preferences and notifications ----
+
+export const THEMES = ["light", "dark", "system"] as const;
+export type Theme = (typeof THEMES)[number];
+
+/** Per-user preferences. A user without a row has the defaults. */
+export const userPrefs = sqliteTable("user_prefs", {
+  userId: text("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  theme: text("theme", { enum: THEMES }).notNull().default("system"),
+  grain: integer("grain", { mode: "boolean" }).notNull().default(true),
+  gradient: integer("gradient", { mode: "boolean" }).notNull().default(true),
+  /** Route name without "#/": "inventory" for now, "overview" once the overview exists. */
+  startPage: text("start_page").notNull().default("inventory"),
+  /** ISO 4217 code. Display only: nothing is converted. */
+  currency: text("currency").notNull().default("EUR"),
+  notifyPrints: integer("notify_prints", { mode: "boolean" }).notNull().default(true),
+  notifyStock: integer("notify_stock", { mode: "boolean" }).notNull().default(true),
+  notifyImport: integer("notify_import", { mode: "boolean" }).notNull().default(true),
+  notifyPrinter: integer("notify_printer", { mode: "boolean" }).notNull().default(true),
+  /** A spool counts as running low below this many grams (or below 15 % of its net weight). */
+  lowStockGrams: integer("low_stock_grams").notNull().default(150),
+  /** Opaque JSON of the overview tiles. Owned by the web app. */
+  overviewLayout: text("overview_layout", { mode: "json" }).$type<unknown>(),
+  updatedAt: integer("updated_at").notNull(),
+});
+
+export const NOTIFICATION_KINDS = ["print", "stock", "import", "printer"] as const;
+export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
+export const NOTIFICATION_LEVELS = ["info", "good", "warning", "error"] as const;
+export type NotificationLevel = (typeof NOTIFICATION_LEVELS)[number];
+export const NOTIFICATION_LINKS = ["spool", "job", "import", "printer", "prints"] as const;
+export type NotificationLink = (typeof NOTIFICATION_LINKS)[number];
+
+/**
+ * Notifications of the installation. `userId` is null for the single-user case: everyone who signs in sees them.
+ * Texts are i18n keys with parameters, translated in the web app. `createdAt` moves forward when the same
+ * subject (`dedupeKey`) is notified again while the notification is unread.
+ */
+export const notifications = sqliteTable(
+  "notifications",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: NOTIFICATION_KINDS }).notNull(),
+    level: text("level", { enum: NOTIFICATION_LEVELS }).notNull(),
+    titleKey: text("title_key").notNull(),
+    bodyKey: text("body_key"),
+    params: text("params", { mode: "json" }).$type<Record<string, string | number>>().notNull(),
+    linkType: text("link_type", { enum: NOTIFICATION_LINKS }),
+    linkId: text("link_id"),
+    dedupeKey: text("dedupe_key"),
+    createdAt: integer("created_at").notNull(),
+    readAt: integer("read_at"),
+    archivedAt: integer("archived_at"),
+  },
+  (t) => [index("notifications_created").on(t.createdAt), index("notifications_dedupe").on(t.dedupeKey)],
+);

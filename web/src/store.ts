@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api";
+import { subscribe } from "./events";
 import type { BambuAccount, Printer, Snapshot } from "./types";
 
 export interface PrinterEntry extends Printer { snapshot: Snapshot }
@@ -25,12 +26,10 @@ export function usePrinters(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
     void reload();
-    const es = new EventSource("/api/events");
-    es.addEventListener("printer", (ev) => {
-      const snap = JSON.parse((ev as MessageEvent<string>).data) as Snapshot;
+    return subscribe("printer", (data) => {
+      const snap = data as Snapshot;
       setPrinters((list) => list.map((p) => (p.id === snap.id ? { ...p, snapshot: snap } : p)));
     });
-    return () => es.close();
   }, [enabled, reload]);
 
   return { printers, loaded, error, reload };

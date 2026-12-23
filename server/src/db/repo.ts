@@ -1,6 +1,6 @@
-import { and, asc, count, desc, eq, gte, inArray, isNull, lt, lte, ne, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, ne, sql } from "drizzle-orm";
 import type { Db } from "./index.js";
-import { authSettings, bambuAccount, filaments, importLines, imports, keyWrap, locations, manufacturers, meta, printJobs, printUsage, printers, sessions, slotAssignments, spoolEvents, spools, users, type UsageStatus } from "./schema.js";
+import { authSettings, bambuAccount, filaments, importLines, imports, keyWrap, locations, manufacturers, meta, notifications, printJobs, printUsage, printers, sessions, slotAssignments, spoolEvents, spools, userPrefs, users, type UsageStatus } from "./schema.js";
 import type { KeyWrap } from "../crypto/secrets.js";
 
 export type PrinterRow = typeof printers.$inferSelect;
@@ -18,6 +18,8 @@ export type ImportLineRow = typeof importLines.$inferSelect;
 export type UserRow = typeof users.$inferSelect;
 export type SessionRow = typeof sessions.$inferSelect;
 export type AuthSettingsRow = typeof authSettings.$inferSelect;
+export type UserPrefsRow = typeof userPrefs.$inferSelect;
+export type NotificationRow = typeof notifications.$inferSelect;
 
 /** A spool with everything the inventory service needs to compute its view. */
 export interface SpoolJoined {
@@ -34,7 +36,15 @@ export interface SpoolJoined {
  * can be added later behind the same methods.
  */
 export class Repo {
+  private eventListeners = new Set<(e: Omit<SpoolEventRow, "id">) => void>();
+
   constructor(private readonly db: Db) {}
+
+  /** Called after every spool event is written (inside the caller's transaction, if any). Returns an unsubscribe function. */
+  onSpoolEvent(fn: (e: Omit<SpoolEventRow, "id">) => void): () => void {
+    this.eventListeners.add(fn);
+    return () => this.eventListeners.delete(fn);
+  }
 
   getMeta(key: string): string | null {
     return this.db.select().from(meta).where(eq(meta.key, key)).get()?.value ?? null;
@@ -253,6 +263,7 @@ export class Repo {
 
   insertEvent(row: Omit<SpoolEventRow, "id">): void {
     this.db.insert(spoolEvents).values(row).run();
+    for (const fn of this.eventListeners) fn(row);
   }
 
   /** Newest first. */
@@ -535,5 +546,77 @@ export class Repo {
   updateAuthSettings(patch: Partial<Omit<AuthSettingsRow, "id">>): void {
     this.getAuthSettings();
     this.db.update(authSettings).set(patch).where(eq(authSettings.id, 1)).run();
+  }
+
+  // ---- preferences ----
+
+  getPrefs(userId: string): UserPrefsRow | null {
+    return this.db.select().from(userPrefs).where(eq(userPrefs.userId, userId)).get() ?? null;
+  }
+
+  upsertPrefs(userId: string, patch: Partial<Omit<UserPrefsRow, "userId">>): UserPrefsRow {
+    const now = Date.now();
+    this.db
+      .insert(userPrefs)
+      .values({ userId, ...patch, updatedAt: now })
+      .onConflictDoUpdate({ target: userPrefs.userId, set: { ...patch, updatedAt: now } })
+      .run();
+    return this.getPrefs(userId)!;
+  }
+
+  // ---- notifications ----
+
+  insertNotification(row: NotificationRow): void {
+    this.db.insert(notifications).values(row).run();
+  }
+
+  getNotification(id: string): NotificationRow | null {
+    return this.db.select().from(notifications).where(eq(notifications.id, id)).get() ?? null;
+  }
+
+  updateNotification(id: string, patch: Partial<Omit<NotificationRow, "id">>): void {
+    this.db.update(notifications).set(patch).where(eq(notifications.id, id)).run();
+  }
+
+  /** The newest unread, not archived notification of a subject. */
+  findOpenNotification(dedupeKey: string): NotificationRow | null {
+    return (
+      this.db
+        .select()
+        .from(notifications)
+        .where(and(eq(notifications.dedupeKey, dedupeKey), isNull(notifications.readAt), isNull(notifications.archivedAt)))
+        .orderBy(desc(notifications.createdAt))
+        .get() ?? null
+    );
+  }
+
+  private notificationFilter(filter: "unread" | "all" | "archived") {
+    if (filter === "archived") return isNotNull(notifications.archivedAt);
+    if (filter === "unread") return and(isNull(notifications.readAt), isNull(notifications.archivedAt));
+    return isNull(notifications.archivedAt);
+  }
+
+  listNotifications(filter: "unread" | "all" | "archived", limit: number, offset: number): NotificationRow[] {
+    return this.db
+      .select()
+      .from(notifications)
+      .where(this.notificationFilter(filter))
+      .orderBy(desc(notifications.createdAt), desc(notifications.id))
+      .limit(limit)
+      .offset(offset)
+      .all();
+  }
+
+  countNotifications(filter: "unread" | "all" | "archived"): number {
+    return this.db.select({ n: count() }).from(notifications).where(this.notificationFilter(filter)).get()?.n ?? 0;
+  }
+
+  markAllNotificationsRead(at: number): number {
+    return this.db.update(notifications).set({ readAt: at }).where(and(isNull(notifications.readAt), isNull(notifications.archivedAt))).run().changes;
+  }
+
+  /** Keeps the newest `keep` notifications; older ones that were read or archived go. */
+  pruneNotifications(keep: number): void {
+    this.db.run(sql`delete from notifications where id in (select id from notifications order by created_at desc limit -1 offset ${keep}) and (read_at is not null or archived_at is not null)`);
   }
 }

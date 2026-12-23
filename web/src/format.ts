@@ -55,3 +55,22 @@ export function swatchBackground(color: string | null, cols: string[]): string |
   if (list.length === 1) return list[0];
   return `linear-gradient(135deg, ${list.join(", ")})`;
 }
+
+// ---- currency: the signed-in user's choice (Profile › Appearance). Display only, nothing is converted. ----
+export const DEFAULT_CURRENCY = "EUR";
+let currency = DEFAULT_CURRENCY;
+export const getCurrency = (): string => currency;
+export const setCurrency = (code: string): void => { currency = /^[A-Z]{3}$/.test(code) ? code : DEFAULT_CURRENCY; };
+
+/** Cents in the chosen currency, with Intl.NumberFormat. */
+export function fmtMoney(cents: number | null | undefined, code: string = currency, loc: string = locale): string {
+  if (cents === null || cents === undefined || Number.isNaN(cents)) return "–";
+  try {
+    return new Intl.NumberFormat(loc, { style: "currency", currency: code }).format(cents / 100);
+  } catch {
+    return `${fmtNumber(cents / 100, { minimumFractionDigits: 2 }, loc)} ${code}`;
+  }
+}
+
+/** The currencies offered in Profile › Appearance; any other ISO code the server accepts also works. */
+export const CURRENCIES = ["EUR", "USD", "GBP", "CHF", "SEK", "NOK", "DKK", "PLN", "CZK", "HUF", "CAD", "AUD", "NZD", "JPY", "CNY"] as const;

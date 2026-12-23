@@ -6,7 +6,7 @@ import { Select } from "../components/Select";
 import { SpoolArt } from "../components/SpoolArt";
 import { Meter } from "../components/Swatch";
 import { useToast } from "../components/Toast";
-import { fmtDate, fmtDateTime, fmtNumber } from "../format";
+import { fmtDate, fmtDateTime, fmtNumber, getCurrency } from "../format";
 import { t, type Key } from "../i18n";
 import { artFinish, fmtDelta, fmtGrams, fromCents, netFromGross, parseNumber, toCents } from "./helpers";
 import { PlaceLine, StatusChip, spoolLabel } from "./SpoolCard";
@@ -167,7 +167,7 @@ export function SpoolDrawer({ id, locations, onClose, onChanged, onDeleted }: Pr
       <dl className="kv">
         <dt>{t("inv.d.location")}</dt><dd>{spool.location?.name ?? t("inv.noLocation")}</dd>
         <dt>{t("inv.d.bought")}</dt>
-        <dd><Joined parts={[spool.purchaseDate ? fmtDate(spool.purchaseDate) : null, spool.priceCents !== null ? fromCents(spool.priceCents, spool.currency) : null, spool.shop, spool.orderNo]} /></dd>
+        <dd><Joined parts={[spool.purchaseDate ? fmtDate(spool.purchaseDate) : null, spool.priceCents !== null ? fromCents(spool.priceCents) : null, spool.shop, spool.orderNo]} /></dd>
         <dt>{t("inv.d.tare")}</dt>
         <dd><span className="num">{fmtGrams(spool.tareGrams)}</span>{tareIsDefault ? <> <span className="chip tare-est" title={t("inv.d.tareDefaultHint")}>{t("inv.d.tareDefault")}</span></> : null}</dd>
         <dt>{t("inv.d.opened")}</dt><dd>{fmtDateTime(spool.openedAt)}</dd>
@@ -306,7 +306,7 @@ function EditPanel({ spool, busy, onSave, onCancel }: { spool: SpoolDetail; busy
     <form className="panel-inline stack" onSubmit={(e) => { e.preventDefault(); onSave({ purchaseDate: date || null, priceCents: cents, shop: shop.trim() || null, orderNo: order.trim() || null, notes: notes.trim() || null }); }}>
       <div className="form-grid">
         <label className="field"><span>{t("inv.f.purchaseDate")}</span><input className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
-        <label className="field"><span>{t("inv.f.price", { currency: spool.currency })}</span><input className="input mono" inputMode="decimal" value={price} aria-invalid={priceBad} onChange={(e) => setPrice(e.target.value)} /></label>
+        <label className="field"><span>{t("inv.f.price", { currency: getCurrency() })}</span><input className="input mono" inputMode="decimal" value={price} aria-invalid={priceBad} onChange={(e) => setPrice(e.target.value)} /></label>
         <label className="field"><span>{t("inv.f.shop")}</span><input className="input" value={shop} maxLength={120} onChange={(e) => setShop(e.target.value)} /></label>
         <label className="field"><span>{t("inv.f.orderNo")}</span><input className="input mono" value={order} maxLength={80} onChange={(e) => setOrder(e.target.value)} /></label>
       </div>

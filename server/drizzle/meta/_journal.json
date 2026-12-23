@@ -36,6 +36,13 @@
       "when": 1798046273586,
       "tag": "0004_easy_northstar",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1798050910273,
+      "tag": "0005_awesome_shaman",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { hashQuery } from "../shell/deeplink";
 import { Icon } from "../components/Icon";
 import { Select } from "../components/Select";
 import { SpoolArt } from "../components/SpoolArt";
@@ -44,6 +45,16 @@ export function InventoryScreen() {
   const [view, setView] = useState<View>(() => stored("filamentry.inv.view", ["grid", "table"] as const, "grid"));
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "code", dir: "asc" });
   const [openId, setOpenId] = useState<string | null>(null);
+  // #/inventory?q=... (a filament from the search) fills the search field.
+  useEffect(() => {
+    const apply = () => {
+      const q = hashQuery("q");
+      if (q !== null) { setFilters((f) => ({ ...f, q })); history.replaceState(null, "", "#/inventory"); }
+    };
+    apply();
+    window.addEventListener("hashchange", apply);
+    return () => window.removeEventListener("hashchange", apply);
+  }, []);
   const [managing, setManaging] = useState(false);
   const [selecting, setSelecting] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());

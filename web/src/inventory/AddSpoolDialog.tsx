@@ -8,7 +8,7 @@ import { CatalogSearch } from "./CatalogSearch";
 import { SpoolArt } from "../components/SpoolArt";
 import { Swatch } from "../components/Swatch";
 import { useToast } from "../components/Toast";
-import { fmtNumber } from "../format";
+import { fmtNumber, getCurrency } from "../format";
 import { t, type Key } from "../i18n";
 import { FINISHES, MATERIALS, artFinish, fmtGrams, normalizeHex, parseNumber, remainingFromPercent, toCents } from "./helpers";
 import type { AmsCandidate, Filament, Finish, Location, Manufacturer, Spool } from "./types";
@@ -118,7 +118,7 @@ export function AddSpoolDialog({ locations, onClose, onSaved, onOpenSpool, candi
       ...(remaining !== null ? { remaining } : {}),
       ...(f.locationId ? { locationId: Number(f.locationId) } : {}),
       ...(f.purchaseDate ? { purchaseDate: f.purchaseDate } : {}),
-      ...(toCents(f.price) !== null ? { priceCents: toCents(f.price) } : {}),
+      ...(toCents(f.price) !== null ? { priceCents: toCents(f.price), currency: getCurrency() } : {}),
       ...(f.shop.trim() ? { shop: f.shop.trim() } : {}),
       ...(f.orderNo.trim() ? { orderNo: f.orderNo.trim() } : {}),
       ...(f.notes.trim() ? { notes: f.notes.trim() } : {}),
@@ -304,7 +304,7 @@ export function AddSpoolDialog({ locations, onClose, onSaved, onOpenSpool, candi
               <label className="field"><span>{t("inv.f.purchaseDate")}</span>
                 <input className="input" type="date" value={f.purchaseDate} onChange={(e) => set("purchaseDate", e.target.value)} />
               </label>
-              <label className="field"><span>{t("inv.f.price", { currency: "EUR" })}</span>
+              <label className="field"><span>{t("inv.f.price", { currency: getCurrency() })}</span>
                 <input className="input mono" inputMode="decimal" value={f.price} onChange={(e) => set("price", e.target.value)} />
               </label>
               <label className="field"><span>{t("inv.f.shop")}</span>

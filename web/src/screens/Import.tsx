@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useHashId } from "../shell/deeplink";
 import { api } from "../api";
 import { Icon } from "../components/Icon";
 import { Select } from "../components/Select";
@@ -15,7 +16,14 @@ import type { CatalogStatus, ConfirmResult, ImportLine, ImportSummary, LinePatch
 import type { Location } from "../inventory/types";
 
 export function ImportScreen() {
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [deepId, clearDeep] = useHashId("import");
+  const [openId, setOpenId] = useState<string | null>(deepId);
+  const prevDeep = useRef<string | null>(null);
+  useEffect(() => {
+    if (deepId) setOpenId(deepId);
+    else if (prevDeep.current) setOpenId(null);
+    prevDeep.current = deepId;
+  }, [deepId]);
   const [list, setList] = useState<ImportSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const toast = useToast();
@@ -30,7 +38,7 @@ export function ImportScreen() {
   }, []);
   useEffect(() => { void reload(); }, [reload]);
 
-  if (openId) return <Inbox id={openId} onBack={() => { setOpenId(null); void reload(); }} />;
+  if (openId) return <Inbox id={openId} onBack={() => { setOpenId(null); clearDeep(); void reload(); }} />;
 
   const open = (list ?? []).filter((i) => i.status === "open");
   const earlier = (list ?? []).filter((i) => i.status !== "open");

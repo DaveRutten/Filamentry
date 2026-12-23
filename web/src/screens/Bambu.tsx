@@ -16,21 +16,16 @@ function errorText(e: unknown): string {
   return (e as Error).message;
 }
 
+/** The Bambu Lab account: status, login and cloud devices. Shown under Profile › Connections. */
 export function BambuScreen({ account, setAccount, reloadPrinters }: Props) {
   const showLogin = !account?.linked || account.needsLogin;
   const usable = Boolean(account?.linked && !account.needsLogin);
   return (
-    <>
-      <header>
-        <h1 className="page-title">{t("bambu.title")}</h1>
-        <p className="lede">{t("bambu.lede")}</p>
-      </header>
-      <div className="stack">
-        {account?.linked ? <StatusCard account={account} setAccount={setAccount} /> : null}
-        {showLogin ? <LoginCard account={account} setAccount={setAccount} /> : null}
-        {usable ? <Devices reloadPrinters={reloadPrinters} onNeedsLogin={() => account && setAccount({ ...account, needsLogin: true })} /> : null}
-      </div>
-    </>
+    <div className="stack">
+      {account?.linked ? <StatusCard account={account} setAccount={setAccount} /> : null}
+      {showLogin ? <LoginCard account={account} setAccount={setAccount} /> : null}
+      {usable ? <Devices reloadPrinters={reloadPrinters} onNeedsLogin={() => account && setAccount({ ...account, needsLogin: true })} /> : null}
+    </div>
   );
 }
 

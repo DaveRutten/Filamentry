@@ -5,6 +5,7 @@ import type { ImportLineRow, ImportRow, Repo } from "../db/repo.js";
 import { FINISHES, type ImportKind, type ImportStatus, type LineStatus } from "../db/schema.js";
 import { InventoryConflict, InventoryInvalid, InventoryNotFound } from "../inventory/errors.js";
 import type { FilamentView, InventoryService, SpoolView } from "../inventory/service.js";
+import type { Notifier } from "../notifications/service.js";
 import { parseCsv } from "./csv.js";
 import { parseInvoiceText } from "./invoice.js";
 import { EXACT_MATCH, MIN_MATCH, scoreMatch, STRONG_MATCH } from "./match.js";
@@ -100,6 +101,7 @@ export class ImportService {
     private readonly catalog: CatalogService,
     private readonly fetchImpl: typeof fetch = fetch,
     private readonly now: () => number = Date.now,
+    private readonly notifier?: Notifier,
   ) {}
 
   // ---- creating ----
@@ -138,6 +140,15 @@ export class ImportService {
           return { id: randomUUID(), importId: id, position: i, status: "draft", confidence: e.confidence, raw: p.raw, data: e.data, issues: e.issues, matchFilamentId: e.matchFilamentId, locationId: null, spoolIds: [], createdAt: at, updatedAt: at };
         }),
       );
+    });
+    this.notifier?.notify({
+      kind: "import",
+      level: "info",
+      titleKey: "notif.import_waiting.title",
+      bodyKey: "notif.import_waiting.body",
+      params: { name: label || kind, count: parsed.length },
+      link: { type: "import", id },
+      dedupeKey: `import:${id}`,
     });
     return this.summary(id);
   }

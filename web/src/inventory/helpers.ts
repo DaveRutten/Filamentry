@@ -1,4 +1,4 @@
-import { fmtNumber } from "../format";
+import { fmtMoney, fmtNumber, getCurrency } from "../format";
 import type { Finish, Spool, SpoolStatus } from "./types";
 
 /** Material names offered as suggestions in the form. Free text stays possible. */
@@ -39,13 +39,9 @@ export function toCents(text: string): number | null {
   return n === null || n < 0 ? null : Math.round(n * 100);
 }
 
-export function fromCents(cents: number | null, currency = "EUR", loc?: string): string {
-  if (cents === null) return "–";
-  try {
-    return new Intl.NumberFormat(loc, { style: "currency", currency }).format(cents / 100);
-  } catch {
-    return `${fmtNumber(cents / 100, { minimumFractionDigits: 2 }, loc)} ${currency}`;
-  }
+/** Cents shown in the user's chosen currency (no conversion); `currency` only overrides it. */
+export function fromCents(cents: number | null, currency: string = getCurrency(), loc?: string): string {
+  return fmtMoney(cents, currency, loc);
 }
 
 /** Net filament on a scale reading: gross minus the empty spool, never below 0. */

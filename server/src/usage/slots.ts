@@ -4,6 +4,7 @@ import type { AssignmentSource } from "../db/schema.js";
 import { slotLabel, toHex } from "../inventory/ams.js";
 import { InventoryConflict, InventoryNotFound } from "../inventory/errors.js";
 import type { InventoryService, SpoolView } from "../inventory/service.js";
+import type { Notifier } from "../notifications/service.js";
 import type { PrinterSnapshot } from "../printers/runtime.js";
 import { toBrief, type SpoolBrief } from "./brief.js";
 import { materialFamily, minDeltaE } from "./colors.js";
@@ -127,7 +128,11 @@ export class SlotService {
     private readonly printers: SlotPrinters,
     private readonly inventory: InventoryService,
     private readonly now: () => number = Date.now,
+    private readonly notifier?: Notifier,
   ) {}
+
+  /** Last tray fingerprint seen per slot in this process: a change on a known slot is a new tray being loaded. */
+  private seen = new Map<string, string>();
 
   /**
    * Reconcile assignments with a printer snapshot: end assignments whose tray went empty or changed,
@@ -139,15 +144,38 @@ export class SlotService {
     for (const t of flattenTrays(snap)) {
       const active = this.repo.findActiveAssignmentBySlot(snap.id, t.amsId, t.slotId);
       const fp = fingerprint(t.tray);
+      const print = `${fp.trayType ?? ""}|${fp.color ?? ""}|${fp.trayUuid ?? ""}`;
+      const before = this.seen.get(this.slotKey(snap.id, t));
+      this.seen.set(this.slotKey(snap.id, t), t.filled ? print : "");
       if (active) {
         const same = t.filled && sameFingerprint({ trayType: active.trayType, color: active.trayColor, trayUuid: active.trayUuid }, fp);
         if (same) continue;
         this.repo.endAssignment(active.id, this.now());
       }
-      if (!t.filled || !fp.trayUuid) continue;
-      const spool = this.repo.findSpoolByRfid(fp.trayUuid);
+      if (!t.filled) continue;
+      const spool = fp.trayUuid ? this.repo.findSpoolByRfid(fp.trayUuid) : null;
       if (spool && spool.status !== "archived") this.place(snap.id, t, spool.id, "rfid", fp);
+      else if (before !== undefined && before !== print && !this.repo.findActiveAssignmentBySlot(snap.id, t.amsId, t.slotId)) this.noteUnknown(snap.id, t, fp);
     }
+  }
+
+  private slotKey(printerId: string, s: SlotRef): string {
+    return `${printerId}:${s.amsId}:${s.slotId}`;
+  }
+
+  /** A filled slot without a spool whose tray changed since this process last saw it. The first look after a restart says nothing. */
+  private noteUnknown(printerId: string, t: FlatTray, fp: TrayFingerprint): void {
+    const key = this.slotKey(printerId, t);
+    if (!this.notifier) return;
+    this.notifier.notify({
+      kind: "stock",
+      level: "info",
+      titleKey: "notif.unknown_spool.title",
+      bodyKey: "notif.unknown_spool.body",
+      params: { printer: this.printers.list().find((p) => p.id === printerId)?.name ?? "", slot: slotLabel(t.amsId, t.slotId), material: fp.trayType ?? "", color: fp.color ?? "" },
+      link: { type: "printer", id: printerId },
+      dedupeKey: `unknown-spool:${key}`,
+    });
   }
 
   /** Writes the assignment; ends whatever occupied the slot and wherever the spool was before. */

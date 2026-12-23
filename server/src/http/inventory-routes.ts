@@ -4,6 +4,8 @@ import { z } from "zod";
 import { FINISHES, LOCATION_KINDS, SPOOL_STATUSES } from "../db/schema.js";
 import { MATERIAL_SUGGESTIONS } from "../inventory/materials.js";
 import type { InventoryService } from "../inventory/service.js";
+import { LOW_STOCK } from "../inventory/weights.js";
+import type { PrefsService } from "../prefs/service.js";
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Colour must look like #RRGGBB");
 const colors = z.array(hex).min(1).max(4);
@@ -64,8 +66,12 @@ const listQuery = z.object({
 });
 
 /** Inventory API. Guards (host, CSRF header, lock state) are the app's onRequest hook. */
-export function registerInventoryRoutes(app: FastifyInstance<RawServerDefault, IncomingMessage, ServerResponse, any>, inv: InventoryService): void {
-  app.get("/api/inventory/summary", async () => inv.summary());
+export function registerInventoryRoutes(app: FastifyInstance<RawServerDefault, IncomingMessage, ServerResponse, any>, inv: InventoryService, prefs?: PrefsService): void {
+  // "Running low" follows the signed-in user's threshold in grams.
+  app.get("/api/inventory/summary", async (req) => {
+    const userId = (req as { authCtx?: { user: { id: string } } | null }).authCtx?.user.id;
+    return inv.summary(prefs && userId ? { fraction: LOW_STOCK.fraction, grams: prefs.get(userId).lowStockGrams } : undefined);
+  });
   app.get("/api/inventory/ams-candidates", async () => ({ candidates: inv.amsCandidates() }));
   app.get("/api/inventory/materials", async () => ({ materials: MATERIAL_SUGGESTIONS, finishes: FINISHES }));
 

@@ -76,9 +76,9 @@
 .addmenu > button { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 100%; cursor: pointer; color: var(--ink); font-weight: 500; white-space: nowrap; }
 .addmenu > button:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .addmenu > button:focus-visible { box-shadow: 0 0 0 3px var(--accent-ring); }
-.addmenu-main { padding: 0 14px 0 12px; border-radius: var(--radius-pill) 0 0 var(--radius-pill); }
+.addmenu > .addmenu-main { padding: 0 16px 0 14px; border-radius: var(--radius-pill) 0 0 var(--radius-pill); }
 .addmenu-main .icon-stroke { color: var(--accent); stroke-width: 2; }
-.addmenu-caret { position: relative; padding: 0 10px; border-left: 1px solid var(--line); border-radius: 0 var(--radius-pill) var(--radius-pill) 0; }
+.addmenu > .addmenu-caret { position: relative; padding: 0 12px; border-left: 1px solid var(--line); border-radius: 0 var(--radius-pill) var(--radius-pill) 0; }
 .addmenu-caret > svg { fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--dur-med) var(--ease-out); }
 .addmenu-caret[aria-expanded="true"] > svg { transform: rotate(180deg); stroke: var(--accent); }
 .badge.inline { position: static; display: inline-block; box-shadow: none; }
@@ -126,7 +126,7 @@
 @media (max-width: 1000px) {
   .main { padding-inline: var(--space-5); }
   .addmenu-lbl { display: none; }
-  .addmenu-main { padding: 0 10px; }
+  .addmenu > .addmenu-main { padding: 0 12px; }
 }
 @media (max-width: 820px) { .pills .pill:not(.pill-more) .pill-name { display: none; } }
 @media (max-width: 860px) { .user-name, .user-caret { display: none; } .user-btn { padding: 3px; } }

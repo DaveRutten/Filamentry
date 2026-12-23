@@ -7,7 +7,8 @@ import type { PrinterEntry } from "../store";
 import type { AuthUser } from "../types";
 import { openAddSpool } from "./AddSpoolHost";
 import { LogoMark } from "./Logo";
-import type { Theme } from "./appearance";
+import { Bell } from "./Bell";
+import { SearchBox } from "./SearchBox";
 import { useDismiss } from "./useDismiss";
 
 const ACTIVE = new Set(["RUNNING", "PREPARE", "PAUSE"]);
@@ -107,24 +108,21 @@ interface Props {
   loaded: boolean;
   pending: number;
   user: AuthUser;
-  theme: Theme;
-  onTheme: (v: Theme) => void;
   onSignOut: () => void;
 }
 
-export function TopBar({ printers, loaded, pending, user, theme, onTheme, onSignOut }: Props) {
+export function TopBar({ printers, loaded, pending, user, onSignOut }: Props) {
   // The bar itself shows the progress of the print that is furthest along.
   const running = printers.filter(isPrinting).map(percentOf).filter((v): v is number => v !== null);
   const prog = running.length ? Math.max(...running) : 0;
   return (
     <div className="topbar" style={{ "--prog": prog / 100 } as CSSProperties}>
       <a className="topbar-mark" href="#/inventory" aria-label={t("app.name")}><LogoMark size={26} /></a>
-      {/* Left part: reserved for the search field (part B). */}
-      <div className="topbar-grow" />
+      <SearchBox />
       <LivePills printers={printers} loaded={loaded} />
       <AddMenu pending={pending} />
-      {/* Room for the notification bell (part B) sits here, before the avatar. */}
-      <UserChip user={user} theme={theme} onTheme={onTheme} onSignOut={onSignOut} />
+      <Bell />
+      <UserChip user={user} onSignOut={onSignOut} />
     </div>
   );
 }

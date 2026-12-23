@@ -1,0 +1,114 @@
+/* Top bar search, notification centre, profile settings. Tokens only. */
+
+/* ---------- square icon button (bell, phone search). The avatar stays round. ---------- */
+.iconbtn { all: unset; box-sizing: border-box; position: relative; display: grid; place-items: center; flex: none; width: var(--control-h); height: var(--control-h); border-radius: 10px; cursor: pointer;
+  background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); transition: box-shadow var(--dur-fast); }
+.iconbtn:hover, .iconbtn[aria-expanded="true"] { box-shadow: inset 0 0 0 1px var(--accent); }
+.iconbtn:focus-visible { box-shadow: 0 0 0 3px var(--accent-ring); }
+.iconbtn .icon-stroke { width: 18px; height: 18px; }
+.bell { position: relative; flex: none; }
+.bell-badge { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: var(--radius-pill); background: var(--accent-2); color: var(--on-accent-2);
+  font: 600 10.5px/18px var(--font-sans); text-align: center; box-shadow: 0 0 0 2px var(--surface); pointer-events: none; }
+
+/* ---------- search ---------- */
+.search-wrap { position: relative; flex: 1 1 280px; min-width: 120px; }
+.search-wrap.is-phone { flex: none; min-width: 0; max-width: none; }
+.search-field { box-sizing: border-box; display: flex; align-items: center; gap: 8px; height: var(--control-h); min-width: 0; padding: 0 10px; border-radius: 10px; cursor: text;
+  background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); transition: box-shadow var(--dur-fast); }
+.search-field:hover { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.search-field:focus-within { box-shadow: inset 0 0 0 1px var(--accent), 0 0 0 3px var(--accent-ring); color: var(--ink); }
+.search-field input { flex: 1 1 0; min-width: 0; width: 100%; padding: 0; border: 0; outline: none; background: transparent; color: var(--ink); font: inherit; font-size: var(--text-md); text-overflow: ellipsis; }
+.search-field input:focus-visible { box-shadow: none; }
+.search-field input::placeholder { color: color-mix(in srgb, var(--muted) 85%, transparent); }
+.search-field kbd { flex: none; font-size: 10.5px; white-space: nowrap; }
+.search-field .icon-stroke { flex: none; }
+
+.results { position: absolute; z-index: 50; left: -6px; top: calc(100% + 10px); box-sizing: border-box; width: min(580px, calc(100vw - 32px)); max-height: min(560px, calc(100dvh - 120px)); overflow: auto; padding: 6px; border-radius: 14px;
+  background: var(--raised); border: 1px solid var(--line); box-shadow: var(--shadow-pop); animation: drop var(--dur-med) var(--ease-out); }
+.results-group { display: flex; justify-content: space-between; padding: 10px 10px 4px; font: 500 var(--text-2xs) / 1 var(--font-mono); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--muted); }
+.result { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border-radius: 9px; cursor: pointer; }
+.result.is-sel { background: var(--surface-2); box-shadow: inset 2px 0 0 var(--accent-2); }
+.result:focus-visible { box-shadow: 0 0 0 3px var(--accent-ring); }
+.result-ic { display: grid; place-items: center; flex: none; width: 28px; height: 28px; color: var(--muted); }
+.result-ic .swatch { width: 22px; height: 22px; }
+.result-text { display: grid; flex: 1 1 0; min-width: 0; }
+.result-t, .result-s { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.result-t { font-weight: 500; }
+.result-s { font-size: var(--text-sm); color: var(--muted); }
+.result mark { background: color-mix(in srgb, var(--accent) 32%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }
+.result kbd { flex: none; }
+.results-empty { padding: 18px 12px; color: var(--muted); font-size: var(--text-sm); }
+.results-foot { display: flex; gap: 14px; padding: 10px 10px 4px; margin-top: 4px; border-top: 1px solid var(--line); font-size: var(--text-xs); color: var(--muted); white-space: nowrap; overflow: hidden; }
+
+/* ---------- notification centre ---------- */
+.notifs { position: absolute; z-index: 50; right: 0; top: calc(100% + 8px); box-sizing: border-box; width: min(460px, calc(100vw - 24px)); height: min(600px, calc(100dvh - 130px)); display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 14px; background: var(--raised); border: 1px solid var(--line); box-shadow: var(--shadow-pop); animation: drop var(--dur-med) var(--ease-out); }
+.notifs-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 14px 14px 8px; min-width: 0; }
+.notifs-title { display: flex; align-items: baseline; gap: 10px; min-width: 0; white-space: nowrap; }
+.notifs-title h2 { margin: 0; font-size: var(--text-lg); font-weight: 600; }
+.notifs-tabs { display: flex; gap: 4px; padding: 0 14px 10px; border-bottom: 1px solid var(--line); }
+.notifs-tabs button { all: unset; box-sizing: border-box; height: 28px; padding: 0 11px; display: inline-flex; align-items: center; border-radius: 7px; cursor: pointer; font-size: 12.5px; font-weight: 500; white-space: nowrap; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); }
+.notifs-tabs button[aria-selected="true"] { background: var(--ink); color: var(--bg); box-shadow: none; }
+.notifs-tabs button:focus-visible { box-shadow: 0 0 0 3px var(--accent-ring); }
+.notifs-list { flex: 1 1 0; min-height: 0; overflow: auto; padding: 4px 6px 8px; }
+.notifs-list ul { list-style: none; margin: 0; padding: 0; }
+.notifs-day { margin: 0; padding: 10px 8px 4px; font: 500 var(--text-2xs) / 1 var(--font-mono); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--muted); }
+.notifs-empty { padding: 28px 14px; text-align: center; color: var(--muted); }
+.notifs-more { display: flex; margin: 8px auto 4px; }
+.notifs-foot { padding: 10px 14px; border-top: 1px solid var(--line); }
+.notifs-foot a { color: var(--muted); text-decoration: none; }
+.notifs-foot a:hover { color: var(--ink); }
+.small-btn.btn { height: 28px; padding: 0 11px; font-size: 12.5px; }
+
+.notif { display: flex; gap: 10px; padding: 10px 8px; border-radius: 9px; }
+.notif:hover { background: var(--surface-2); }
+.notif.is-unread { background: color-mix(in srgb, var(--accent-2) 7%, transparent); }
+.notif-ic { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 8px; background: var(--surface-2); color: var(--muted); }
+.notif-ic.lvl-warning { color: var(--accent-ink, var(--accent)); background: var(--accent-tint); }
+.notif-ic.lvl-error { color: var(--warn); background: var(--warn-bg); }
+.notif-ic.lvl-good { color: var(--ok); background: var(--ok-bg); }
+.notif-body { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; }
+.notif-title, .notif-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notif-title { font-weight: 500; }
+.notif-meta { display: flex; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; font-size: 11.5px; }
+.notif-lvl { font-weight: 500; }
+.notif-lvl.lvl-error { color: var(--warn); }
+.notif-lvl.lvl-good { color: var(--ok); }
+.notif-action.btn { justify-self: start; height: 28px; padding: 0 11px; margin-top: 6px; font-size: 12.5px; }
+.notif-tools { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: none; }
+.notif-tools button { all: unset; box-sizing: border-box; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; cursor: pointer; color: var(--muted); opacity: 0.55; }
+.notif:hover .notif-tools button, .notif-tools button:focus-visible { opacity: 1; }
+.notif-tools button:hover { background: var(--line); color: var(--ink); }
+.notif-tools button:focus-visible { box-shadow: 0 0 0 3px var(--accent-ring); }
+.notif-tools .icon-stroke { width: 14px; height: 14px; }
+
+/* ---------- profile settings ---------- */
+.set-card { padding-block: 0; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); padding: 14px 0; border-top: 1px solid var(--line); min-width: 0; }
+.set-row:first-child { border-top: 0; }
+.set-text { display: grid; gap: 2px; min-width: 0; }
+.set-text b { font-weight: 500; }
+.set-ctl { flex: none; display: flex; align-items: center; justify-content: flex-end; }
+.set-ctl .sel { min-width: 150px; }
+.set-card > p { margin: 0 0 14px; }
+.unit-input { display: inline-flex; align-items: center; gap: 8px; }
+.unit-input .input { width: 96px; text-align: right; }
+.support-card { border-color: color-mix(in srgb, var(--accent-2) 35%, var(--line)); }
+.support-title { display: flex; align-items: center; gap: 10px; }
+.support-heart { --heart: var(--accent-2); display: grid; place-items: center; }
+.support-card p { margin: 0 0 var(--space-2); }
+
+@media (max-width: 1100px) { .search-field kbd { display: none; } }
+
+/* ---------- phone: the notification centre is a sheet, the search fills the screen. Both live in <body>. ---------- */
+@media (max-width: 767px) {
+  .search-field kbd { display: none; }
+  .notifs { position: fixed; left: 8px; right: 8px; top: 62px; bottom: calc(70px + env(safe-area-inset-bottom)); width: auto; height: auto; }
+  .search-full { position: fixed; z-index: 70; inset: 0; display: flex; flex-direction: column; gap: 8px; padding: 8px 10px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); background: var(--bg); background-image: var(--grain, none); animation: fade var(--dur-med) ease; }
+  .search-full-bar { display: flex; align-items: center; gap: 8px; flex: none; }
+  .search-full-bar .search-field { flex: 1 1 0; }
+  .search-full .results-foot { display: none; }
+  .search-full .results { position: static; flex: 1 1 0; min-height: 0; width: auto; max-height: none; border: 0; box-shadow: none; background: transparent; animation: none; padding: 0; }
+  .set-row { gap: var(--space-3); }
+  .set-ctl .sel { min-width: 120px; }
+}

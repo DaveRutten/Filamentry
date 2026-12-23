@@ -5,7 +5,7 @@ import type { PrinterSnapshot } from "../printers/runtime.js";
 import { amsCandidates, slotLabel, type AmsCandidate } from "./ams.js";
 import { InventoryConflict, InventoryInvalid, InventoryNotFound } from "./errors.js";
 import { DEFAULT_SPOOL_WEIGHT, defaultDensity } from "./materials.js";
-import { computeRemaining, effectiveSpoolWeight, isLow, percentOf } from "./weights.js";
+import { computeRemaining, effectiveSpoolWeight, isLow, LOW_STOCK, percentOf, type StockLimits } from "./weights.js";
 
 /** What the inventory needs from the printer side: names and last known state. */
 export interface PrinterSource {
@@ -612,7 +612,7 @@ export class InventoryService {
 
   // ---- summary and AMS ----
 
-  summary(): Summary {
+  summary(limits: StockLimits = LOW_STOCK): Summary {
     const counts: Record<SpoolStatus, number> = { sealed: 0, open: 0, empty: 0, archived: 0 };
     let grams = 0;
     let low = 0;
@@ -621,7 +621,7 @@ export class InventoryService {
       if (j.spool.status !== "sealed" && j.spool.status !== "open") continue;
       const { remaining } = computeRemaining(j.spool.initialWeight, j.deltaSum);
       grams += remaining;
-      if (isLow(remaining, j.filament.netWeight)) low++;
+      if (isLow(remaining, j.filament.netWeight, limits)) low++;
     }
     return { counts, activeSpools: counts.sealed + counts.open, totalRemainingGrams: round1(grams), totalRemainingKg: Math.round(grams / 10) / 100, lowStock: low };
   }

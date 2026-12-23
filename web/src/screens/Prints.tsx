@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useHashId } from "../shell/deeplink";
 import { api } from "../api";
 import { Icon } from "../components/Icon";
 import { Swatch } from "../components/Swatch";
@@ -21,6 +22,14 @@ export function PrintsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [needsSpool, setNeedsSpool] = useState(false);
   const [openId, setOpenId] = useState<{ id: string; link: boolean } | null>(null);
+  // #/prints/<id> (from a notification or the search) opens that print; #/prints closes it again.
+  const [deepId, clearDeep] = useHashId("prints");
+  const prevDeep = useRef<string | null>(null);
+  useEffect(() => {
+    if (deepId) setOpenId({ id: deepId, link: false });
+    else if (prevDeep.current) setOpenId(null);
+    prevDeep.current = deepId;
+  }, [deepId]);
   const [importing, setImporting] = useState(false);
   const shown = useRef(PAGE);
   const alive = useRef(true);
@@ -91,7 +100,7 @@ export function PrintsScreen() {
       )}
       {jobs.length < total ? <button type="button" className="btn ghost job-more" onClick={() => void more()}>{t("prints.more")}</button> : null}
 
-      {openId ? <JobDrawer id={openId.id} linkFirst={openId.link} onClose={() => setOpenId(null)} onChanged={reload} /> : null}
+      {openId ? <JobDrawer id={openId.id} linkFirst={openId.link} onClose={() => { setOpenId(null); clearDeep(); }} onChanged={reload} /> : null}
       {importing ? <ImportDialog onClose={() => setImporting(false)} onDone={reload} /> : null}
     </>
   );

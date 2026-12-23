@@ -4,8 +4,6 @@ import { LANDING_KEY, Landing } from "./auth/Landing";
 import { Icon } from "./components/Icon";
 import { ToastProvider } from "./components/Toast";
 import { t } from "./i18n";
-import { AboutScreen } from "./screens/About";
-import { BambuScreen } from "./screens/Bambu";
 import { ImportScreen } from "./screens/Import";
 import { CreateAdminScreen } from "./screens/CreateAdmin";
 import { InventoryScreen } from "./screens/Inventory";
@@ -14,14 +12,15 @@ import { PrintersScreen } from "./screens/Printers";
 import { PrintsScreen } from "./screens/Prints";
 import { parseProfileTab, ProfileScreen, type ProfileTab } from "./screens/Profile";
 import { SetupScreen, UnlockScreen } from "./screens/Setup";
+import { PrefsProvider, usePrefs } from "./prefs";
 import { useAccount, usePrinters } from "./store";
 import { AddSpoolHost } from "./shell/AddSpoolHost";
 import { MobileNav } from "./shell/MobileNav";
 import { Sidebar } from "./shell/Sidebar";
 import { TopBar } from "./shell/TopBar";
-import { useTheme } from "./shell/appearance";
+import { useResolvedTheme } from "./shell/appearance";
 import { useImportPending, useVersion } from "./shell/data";
-import type { Route } from "./shell/routes";
+import { NAV, type Route } from "./shell/routes";
 import type { AuthState, AuthUser, SetupState } from "./types";
 
 interface Where { route: Route; profileTab: ProfileTab }
@@ -29,8 +28,14 @@ interface Where { route: Route; profileTab: ProfileTab }
 function routeFromHash(): Where {
   const [path = ""] = location.hash.replace(/^#\/?/, "").split("?");
   const [head, sub] = path.split("/");
+  // The Bambu account and About moved under the profile; the old addresses keep working.
+  if (head === "bambu" || head === "about") {
+    const tab: ProfileTab = head === "bambu" ? "connections" : "about";
+    history.replaceState(null, "", `#/profile/${tab}`);
+    return { route: "profile", profileTab: tab };
+  }
   if (head === "profile") return { route: "profile", profileTab: parseProfileTab(sub) };
-  return { route: head === "import" || head === "printers" || head === "prints" || head === "bambu" || head === "about" ? head : "inventory", profileTab: "account" };
+  return { route: head === "import" || head === "printers" || head === "prints" ? head : "inventory", profileTab: "account" };
 }
 
 export function App() {
@@ -103,7 +108,9 @@ export function App() {
   } else {
     body = (
       <>
-        <Shell auth={auth} user={auth.user} onUser={() => void load()} onSignOut={() => void signOut()} />
+        <PrefsProvider>
+          <Shell auth={auth} user={auth.user} onUser={() => void load()} onSignOut={() => void signOut()} />
+        </PrefsProvider>
         {landing ? <Landing name={landing} onDone={() => setLanding(null)} /> : null}
       </>
     );
@@ -114,7 +121,8 @@ export function App() {
 function Shell({ auth, user, onUser, onSignOut }: { auth: AuthState; user: AuthUser; onUser: (u: AuthUser) => void; onSignOut: () => void }) {
   const [where, setWhere] = useState<Where>(routeFromHash);
   const { route } = where;
-  const [theme, setTheme] = useTheme();
+  const { prefs, loaded: prefsLoaded } = usePrefs();
+  useResolvedTheme(prefs.theme);
   const { printers, loaded, error, reload } = usePrinters(true);
   const { account, setAccount } = useAccount(true);
   const pending = useImportPending();
@@ -125,6 +133,15 @@ function Shell({ auth, user, onUser, onSignOut }: { auth: AuthState; user: AuthU
     addEventListener("hashchange", on);
     return () => removeEventListener("hashchange", on);
   }, []);
+  // Opening the app without a page in the address goes to the start page of the user.
+  const startDone = useRef(false);
+  useEffect(() => {
+    if (!prefsLoaded || startDone.current) return;
+    startDone.current = true;
+    const bare = location.hash === "" || location.hash === "#" || location.hash === "#/";
+    const known = (NAV as { id: string }[]).some((n) => n.id === prefs.startPage);
+    if (bare && known && prefs.startPage !== "inventory") location.replace(`#/${prefs.startPage}`);
+  }, [prefsLoaded, prefs.startPage]);
   // A new page starts at the top, so the sticky bar never sits over a half-scrolled screen.
   useEffect(() => { scrollTo(0, 0); }, [route]);
 
@@ -134,15 +151,13 @@ function Shell({ auth, user, onUser, onSignOut }: { auth: AuthState; user: AuthU
 
       <main className="main">
         {auth.passwordLogin.mode === "always" && !auth.secure ? <div className="banner"><Icon name="lock" /><span>{t("banner.lan")}</span></div> : null}
-        <TopBar printers={printers} loaded={loaded} pending={pending} user={user} theme={theme} onTheme={setTheme} onSignOut={onSignOut} />
+        <TopBar printers={printers} loaded={loaded} pending={pending} user={user} onSignOut={onSignOut} />
         <div className="screen">
           {route === "inventory" ? <InventoryScreen /> : null}
           {route === "import" ? <ImportScreen /> : null}
           {route === "printers" ? <PrintersScreen printers={printers} loaded={loaded} error={error} reload={reload} /> : null}
           {route === "prints" ? <PrintsScreen /> : null}
-          {route === "bambu" ? <BambuScreen account={account} setAccount={setAccount} reloadPrinters={reload} /> : null}
-          {route === "about" ? <AboutScreen /> : null}
-          {route === "profile" ? <ProfileScreen tab={where.profileTab} user={user} onUser={onUser} /> : null}
+          {route === "profile" ? <ProfileScreen tab={where.profileTab} user={user} onUser={onUser} account={account} setAccount={setAccount} reloadPrinters={reload} /> : null}
         </div>
       </main>
       <MobileNav route={route} pending={pending} onSignOut={onSignOut} />

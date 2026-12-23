@@ -35,6 +35,7 @@ const PATHS = {
   sliders: "M3 4.5h6M12 4.5h1M3 11.5h1M7 11.5h6M10.5 3v3M5.5 10v3",
   signOut: "M6.5 3h-3v10h3M10 5.5 12.5 8 10 10.5M12.5 8h-6",
   more: "M3 8h.5M7.75 8h.5M12.5 8h.5",
+  bell: "M4 11.5V7.5a4 4 0 0 1 8 0v4l1 1.5H3zM6.5 14a1.5 1.5 0 0 0 3 0",
 } as const;
 
 export type IconName = keyof typeof PATHS;
