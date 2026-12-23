@@ -10,6 +10,7 @@ import { fmtDate, fmtDateTime, fmtNumber } from "../format";
 import { t, type Key } from "../i18n";
 import { artFinish, fmtDelta, fmtGrams, fromCents, netFromGross, parseNumber, toCents } from "./helpers";
 import { PlaceLine, StatusChip, spoolLabel } from "./SpoolCard";
+import { LabelDialog } from "../labels/LabelDialog";
 import type { EventKind, Location, SpoolDetail } from "./types";
 
 type Mode = "weigh" | "adjust" | "move" | "edit" | "delete" | null;
@@ -34,6 +35,7 @@ export function SpoolDrawer({ id, locations, onClose, onChanged, onDeleted }: Pr
   const [spool, setSpool] = useState<SpoolDetail | null>(null);
   const [mode, setMode] = useState<Mode>(null);
   const [busy, setBusy] = useState(false);
+  const [labelOpen, setLabelOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -119,7 +121,9 @@ export function SpoolDrawer({ id, locations, onClose, onChanged, onDeleted }: Pr
         {!archived ? <button type="button" className="btn ghost" disabled={busy} onClick={() => void post("dried")}><Icon name="droplet" />{t("inv.act.dried")}</button> : null}
         {btn("pin", "inv.act.move", "move")}
         {btn("pencil", "inv.act.edit", "edit")}
+        <button type="button" className="btn ghost" onClick={() => setLabelOpen(true)}><Icon name="qr" />{t("labels.open")}</button>
       </div>
+      {labelOpen ? <LabelDialog spools={[spool]} onClose={() => setLabelOpen(false)} /> : null}
 
       {mode === "weigh" ? <WeighPanel spool={spool} tareIsDefault={tareIsDefault} busy={busy} onSave={(gross) => post("weigh", { grossGrams: gross })} onCancel={() => setMode(null)} /> : null}
       {mode === "adjust" ? <AdjustPanel busy={busy} current={spool.remaining} onSave={(body) => post("adjust", body)} onCancel={() => setMode(null)} /> : null}

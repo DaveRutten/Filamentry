@@ -20,7 +20,7 @@ const ROUTES: { id: Route; label: Key; icon: IconName }[] = [
 ];
 
 function routeFromHash(): Route {
-  const h = location.hash.replace(/^#\/?/, "");
+  const h = location.hash.replace(/^#\/?/, "").split("/")[0] ?? "";
   return h === "printers" || h === "bambu" || h === "about" ? h : "inventory";
 }
 

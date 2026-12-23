@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Icon } from "../components/Icon";
 import { Select } from "../components/Select";
 import { SpoolArt } from "../components/SpoolArt";
@@ -8,7 +8,10 @@ import { t, type Key } from "../i18n";
 import { AddSpoolDialog } from "../inventory/AddSpoolDialog";
 import { artFinish, filterSpools, fmtGrams, fmtKg, groupSpools, sortSpools, type Filters, type GroupBy, type SortKey, type StatusFilter } from "../inventory/helpers";
 import { LocationsDialog } from "../inventory/LocationsDialog";
-import { PlaceLine, SpoolCard, StatusChip, spoolLabel } from "../inventory/SpoolCard";
+import { Pick, PlaceLine, SpoolCard, StatusChip, spoolLabel } from "../inventory/SpoolCard";
+import { useToast } from "../components/Toast";
+import { LabelDialog } from "../labels/LabelDialog";
+import { parseSpoolHash } from "../labels/link";
 import { SpoolDrawer } from "../inventory/SpoolDrawer";
 import type { Spool } from "../inventory/types";
 import { useInventory } from "../inventory/useInventory";
@@ -43,12 +46,40 @@ export function InventoryScreen() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [managing, setManaging] = useState(false);
+  const [selecting, setSelecting] = useState(false);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [labelling, setLabelling] = useState(false);
+  const toast = useToast();
+
+  // Deep link: #/inventory/F-0001 (what a label QR code opens) shows that spool.
+  const [linkCode, setLinkCode] = useState<string | null>(() => parseSpoolHash(location.hash));
+  useEffect(() => {
+    const onHash = () => setLinkCode(parseSpoolHash(location.hash));
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+  useEffect(() => {
+    if (!linkCode || !loaded) return;
+    const hit = spools.find((s) => s.code === linkCode);
+    if (hit) setOpenId(hit.id);
+    else toast(t("inv.spoolNotFound", { code: linkCode }));
+    setLinkCode(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkCode, loaded]);
+  const closeDrawer = () => {
+    setOpenId(null);
+    if (parseSpoolHash(location.hash)) history.replaceState(null, "", "#/inventory");
+  };
 
   const setF = <K extends keyof Filters>(k: K, v: Filters[K]) => setFilters((f) => ({ ...f, [k]: v }));
   const materials = useMemo(() => [...new Set(spools.map((s) => s.filament.material))].sort((a, b) => a.localeCompare(b)), [spools]);
   const shown = useMemo(() => sortSpools(filterSpools(spools, filters), sort.key, sort.dir), [spools, filters, sort]);
   const groups = useMemo(() => groupSpools(shown, view === "table" ? "none" : group, t("inv.noLocation")), [shown, group, view]);
   const filtering = filters.q.trim() !== "" || filters.material !== "" || filters.locationId !== "" || filters.status !== "active";
+
+  const toggleSelect = () => { setSelecting((v) => !v); setPicked(new Set()); };
+  const togglePick = (id: string) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const pickedSpools = useMemo(() => spools.filter((s) => picked.has(s.id)), [spools, picked]);
 
   const changeGroup = (g: GroupBy) => { setGroup(g); localStorage.setItem("filamentry.inv.group", g); };
   const changeView = (v: View) => { setView(v); localStorage.setItem("filamentry.inv.view", v); };
@@ -63,6 +94,7 @@ export function InventoryScreen() {
           : t("inv.ledeEmpty")}</p>
       </div>
       <div className="row">
+        {spools.length > 0 ? <button type="button" className="btn ghost" aria-pressed={selecting} onClick={toggleSelect}><Icon name="qr" />{selecting ? t("inv.select.done") : t("inv.select")}</button> : null}
         <button type="button" className="btn ghost" onClick={() => setManaging(true)}><Icon name="pin" />{t("inv.locations")}</button>
         <button type="button" className="btn" onClick={() => setAdding(true)}><Icon name="plus" />{t("inv.add")}</button>
       </div>
@@ -123,6 +155,15 @@ export function InventoryScreen() {
           </div>
         </div>
 
+        {selecting ? (
+          <div className="select-bar" role="group" aria-label={t("inv.select")}>
+            <span className="count" aria-live="polite">{t("inv.select.count", { n: picked.size })}</span>
+            <button type="button" className="btn ghost" onClick={() => setPicked(new Set(shown.map((s) => s.id)))}>{t("inv.select.all")}</button>
+            <button type="button" className="btn ghost" disabled={picked.size === 0} onClick={() => setPicked(new Set())}>{t("inv.select.none")}</button>
+            <button type="button" className="btn" disabled={picked.size === 0} onClick={() => setLabelling(true)}><Icon name="qr" />{t("inv.select.labels")}</button>
+          </div>
+        ) : null}
+
         {shown.length === 0 ? (
           <div className="empty">
             <strong>{t("inv.noResults")}</strong>
@@ -138,10 +179,10 @@ export function InventoryScreen() {
               </div>
             ) : null}
             <div className="spool-grid">
-              {g.spools.map((s) => <SpoolCard key={s.id} spool={s} onOpen={() => setOpenId(s.id)} />)}
+              {g.spools.map((s) => <SpoolCard key={s.id} spool={s} picking={selecting} picked={picked.has(s.id)} onOpen={() => (selecting ? togglePick(s.id) : setOpenId(s.id))} />)}
             </div>
           </section>
-        )) : <SpoolTable spools={shown} sort={sort} onSort={sortBy} onOpen={setOpenId} />}
+        )) : <SpoolTable spools={shown} sort={sort} onSort={sortBy} onOpen={selecting ? togglePick : setOpenId} picking={selecting} picked={picked} />}
       </>
     );
   }
@@ -150,14 +191,15 @@ export function InventoryScreen() {
     <>
       {header}
       {body}
-      {openId ? <SpoolDrawer id={openId} locations={locations} onClose={() => setOpenId(null)} onChanged={reload} onDeleted={async () => { setOpenId(null); await reload(); }} /> : null}
+      {openId ? <SpoolDrawer id={openId} locations={locations} onClose={closeDrawer} onChanged={reload} onDeleted={async () => { closeDrawer(); await reload(); }} /> : null}
+      {labelling && pickedSpools.length > 0 ? <LabelDialog spools={pickedSpools} onClose={() => setLabelling(false)} /> : null}
       {adding ? <AddSpoolDialog locations={locations} onClose={() => setAdding(false)} onOpenSpool={setOpenId} onSaved={async (created) => { setAdding(false); await reload(); if (created.length === 1) setOpenId(created[0]!.id); }} /> : null}
       {managing ? <LocationsDialog locations={locations} onClose={() => setManaging(false)} onChanged={reload} /> : null}
     </>
   );
 }
 
-function SpoolTable({ spools, sort, onSort, onOpen }: { spools: Spool[]; sort: { key: SortKey; dir: "asc" | "desc" }; onSort: (k: SortKey) => void; onOpen: (id: string) => void }) {
+function SpoolTable({ spools, sort, onSort, onOpen, picking, picked }: { spools: Spool[]; sort: { key: SortKey; dir: "asc" | "desc" }; onSort: (k: SortKey) => void; onOpen: (id: string) => void; picking: boolean; picked: Set<string> }) {
   const th = (key: SortKey, label: Key, cls = "") => (
     <th className={cls} aria-sort={sort.key === key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
       <button type="button" className={sort.key === key ? "is-on" : undefined} onClick={() => onSort(key)}>
@@ -170,6 +212,7 @@ function SpoolTable({ spools, sort, onSort, onOpen }: { spools: Spool[]; sort: {
       <table className="inv-table">
         <thead>
           <tr>
+            {picking ? <th aria-label={t("inv.select")} /> : null}
             <th aria-label={t("inv.table.art")} />
             {th("code", "inv.table.code")}
             <th>{t("inv.table.color")}</th>
@@ -185,7 +228,8 @@ function SpoolTable({ spools, sort, onSort, onOpen }: { spools: Spool[]; sort: {
             const f = s.filament;
             const low = s.status !== "empty" && s.percent < 15;
             return (
-              <tr key={s.id} tabIndex={0} onClick={() => onOpen(s.id)} onKeyDown={(e) => { if (e.key === "Enter") onOpen(s.id); }}>
+              <tr key={s.id} tabIndex={0} className={picked.has(s.id) ? "is-picked" : undefined} aria-selected={picking ? picked.has(s.id) : undefined} onClick={() => onOpen(s.id)} onKeyDown={(e) => { if (e.key === "Enter") onOpen(s.id); }}>
+                {picking ? <td><Pick code={s.code} /></td> : null}
                 <td><SpoolArt colors={f.colors} finish={artFinish(f.finish, f.material)} fill={s.percent / 100} size={28} label={spoolLabel(s)} /></td>
                 <td className="num small">{s.code}</td>
                 <td><span className="tbl-name">{f.colorName}</span><span className="muted small tbl-sub">{[f.manufacturer.name, f.line].filter(Boolean).join(" · ")}</span></td>

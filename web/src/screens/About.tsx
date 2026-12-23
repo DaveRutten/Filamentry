@@ -2,10 +2,13 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import { t } from "../i18n";
 import type { About } from "../types";
+import { LabelSettingsForm } from "../labels/LabelSettingsForm";
+import { useLabelSettings } from "../labels/useLabelSettings";
 
 export function AboutScreen() {
   const [about, setAbout] = useState<About | null>(null);
   useEffect(() => { api.get<About>("/api/about").then(setAbout, () => undefined); }, []);
+  const labels = useLabelSettings();
 
   return (
     <>
@@ -25,6 +28,10 @@ export function AboutScreen() {
         <div className="row">
           <a className="btn ghost" href={about?.repository ?? "https://github.com/DaveRutten/Filamentry"} target="_blank" rel="noreferrer">{t("about.github")}</a>
         </div>
+      </div>
+      <div className="card">
+        <h2 className="eyebrow">{t("labels.settings.section")}</h2>
+        {labels.loaded ? <LabelSettingsForm settings={labels.settings} save={labels.save} withFormat /> : null}
       </div>
     </>
   );

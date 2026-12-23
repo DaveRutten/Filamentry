@@ -4,6 +4,9 @@ All notable changes to Filamentry are documented here. The format follows [Keep 
 
 ## [Unreleased]
 
+- QR labels per spool: a QR code that opens the spool in Filamentry, the spool code, brand, colour with a swatch, material, weight and the FILAMENTRY mark. Formats: TZe tape (9, 12, 18, 24 mm), Brother DK 62 × 29 mm stickers and a plain A4 sheet. Download PNG (180 dpi for tape, 300 dpi for stickers) or SVG, or print through the browser at the exact label size. Black only by default; the colour swatch in colour is an option.
+- Select several spools in the inventory and make all their labels in one go.
+- Scanning a label opens the app on that spool. The address in the QR code is a setting (Link settings in the label window, and on the About page).
 - Inventory: manufacturers, filaments and spools with a code per spool (F-0001), colours, finish, status, location, purchase details and notes. Several identical spools can be added at once.
 - Add a spool straight from an AMS slot: material, colour, Bambu line, weight and RFID come from the printer. RFID spools in the AMS show which printer and slot they are in.
 - Remaining weight is kept as a history of events (added, weighed, adjusted, emptied). Weigh a spool on a scale and Filamentry subtracts the empty spool weight. A calculation below zero shows 0 and asks you to weigh the spool.

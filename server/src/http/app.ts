@@ -17,6 +17,7 @@ import type { PrinterSnapshot } from "../printers/runtime.js";
 import { InventoryConflict, InventoryInvalid, InventoryNotFound } from "../inventory/errors.js";
 import { InventoryService } from "../inventory/service.js";
 import { registerInventoryRoutes } from "./inventory-routes.js";
+import { registerSettingsRoutes } from "./settings-routes.js";
 
 export interface AppDeps {
   config: Config;
@@ -232,6 +233,7 @@ export function buildApp(deps: AppDeps) {
   });
 
   registerInventoryRoutes(app, deps.inventory ?? new InventoryService(deps.repo, printers));
+  registerSettingsRoutes(app, deps.repo);
 
   app.all("/api/*", async (_req, reply: FastifyReply) => reply.code(404).send({ error: "Not found" }));
 
