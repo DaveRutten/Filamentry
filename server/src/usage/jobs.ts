@@ -386,7 +386,10 @@ export class JobService {
     }
     const key = taskKey(task, serial);
     const ok = this.repo.transaction(() => {
+      // Joined in the middle of a print (restart, late connect): the cloud knows the real start.
+      const cloudStart = parseTime(task.startTime);
       const moved = this.repo.updateJobIfUsage(job.id, ["pending", "unknown"], {
+        ...(cloudStart !== null && cloudStart < job.startedAt ? { startedAt: cloudStart } : {}),
         state,
         dedupeKey: key,
         cloudStatus: task.status,

@@ -183,6 +183,21 @@ export function mapDevice(d: unknown): BoundDevice {
   };
 }
 
+/**
+ * Where a filament of a task came from. Seen on an X1C with AMS 2 Pro (2026-12-23): `ams` is the global tray
+ * index (AMS unit x 4 + slot, so 3 = AMS A4) while `amsId` and `slotId` in the same entry stay 0. 254 is the
+ * external spool. AMS HT units (ids from 128, one slot each) are to verify.
+ */
+export function slotOf(r: Record<string, unknown>): { amsId: number | null; slotId: number | null } {
+  const global = n(r.ams);
+  if (global !== null) {
+    if (global === 254) return { amsId: null, slotId: 0 };
+    if (global >= 0 && global < 128) return { amsId: Math.floor(global / 4), slotId: global % 4 };
+    if (global >= 128 && global < 254) return { amsId: global, slotId: 0 };
+  }
+  return { amsId: n(r.amsId), slotId: n(r.slotId) };
+}
+
 export function mapTask(t: unknown): CloudTask {
   const o = rec(t);
   const mapping = Array.isArray(o.amsDetailMapping) ? o.amsDetailMapping : [];
@@ -200,9 +215,10 @@ export function mapTask(t: unknown): CloudTask {
     deviceName: s(o.deviceName),
     slots: mapping.map((m) => {
       const r = rec(m);
+      const where = slotOf(r);
       return {
-        amsId: n(r.amsId ?? r.ams),
-        slotId: n(r.slotId),
+        amsId: where.amsId,
+        slotId: where.slotId,
         sourceColor: s(r.sourceColor),
         targetColor: s(r.targetColor),
         filamentType: s(r.filamentType),
