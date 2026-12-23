@@ -22,7 +22,7 @@ import { VERSION } from "../config.js";
 
 /** Filamentry says who it is. It does not pretend to be a browser or a Bambu Lab app. */
 export const CLIENT_HEADERS: Record<string, string> = {
-  "User-Agent": `Filamentry/${VERSION} (+https://github.com/DaveRutten/Filamentry-)`,
+  "User-Agent": `Filamentry/${VERSION} (+https://github.com/DaveRutten/Filamentry)`,
   Accept: "application/json",
 };
 

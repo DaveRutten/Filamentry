@@ -93,7 +93,7 @@ export function buildApp(deps: AppDeps) {
     dataDir: config.dataDir,
     keyDir: config.keyDir,
     database: { scheme: deps.db.scheme, file: deps.db.file },
-    repository: "https://github.com/DaveRutten/Filamentry-",
+    repository: "https://github.com/DaveRutten/Filamentry",
     license: "AGPL-3.0",
   }));
 

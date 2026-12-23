@@ -13,7 +13,7 @@ FROM node:22-bookworm-slim
 ARG VERSION=0.1.0-dev
 LABEL org.opencontainers.image.title="Filamentry" \
       org.opencontainers.image.description="Self-hosted filament inventory for 3D printing" \
-      org.opencontainers.image.source="https://github.com/DaveRutten/Filamentry-" \
+      org.opencontainers.image.source="https://github.com/DaveRutten/Filamentry" \
       org.opencontainers.image.licenses="AGPL-3.0-only" \
       org.opencontainers.image.version="${VERSION}"
 ENV NODE_ENV=production \

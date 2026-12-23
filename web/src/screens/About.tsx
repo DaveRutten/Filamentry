@@ -23,7 +23,7 @@ export function AboutScreen() {
         </dl>
         <p className="small muted measure">{t("about.keysNote")}</p>
         <div className="row">
-          <a className="btn ghost" href={about?.repository ?? "https://github.com/DaveRutten/Filamentry-"} target="_blank" rel="noreferrer">{t("about.github")}</a>
+          <a className="btn ghost" href={about?.repository ?? "https://github.com/DaveRutten/Filamentry"} target="_blank" rel="noreferrer">{t("about.github")}</a>
         </div>
       </div>
     </>
