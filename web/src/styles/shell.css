@@ -139,7 +139,8 @@
   .main { padding: var(--space-2) var(--space-3) var(--space-6); }
   .topbar { top: 6px; height: 48px; gap: 6px; padding: 0 6px 0 10px; }
   .topbar-mark { display: inline-flex; }
-  .pills > .pill:nth-child(n+2), .pill-none { display: none; }
+  /* phone: search, add, bell and avatar; the printer shows on the Overview */
+  .pills { display: none; }
   .pill { padding: 0 10px; }
   .screen > header { min-height: 56px; }
   .screen header .page-title { font-size: 24px; }

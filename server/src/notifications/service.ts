@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
 import type { NotificationRow, Repo, SpoolEventRow } from "../db/repo.js";
 import type { NotificationKind, NotificationLevel, NotificationLink } from "../db/schema.js";
-import { computeRemaining, isLow, LOW_STOCK } from "../inventory/weights.js";
+import { computeRemaining, inStock, isLow, LOW_STOCK } from "../inventory/weights.js";
 import type { PrefsService } from "../prefs/service.js";
 
 export type NotifyParams = Record<string, string | number>;
@@ -66,6 +66,8 @@ export class NotificationService extends EventEmitter implements Notifier {
     private readonly now: () => number = Date.now,
   ) {
     super();
+    // one listener per open events stream (browser tab)
+    this.setMaxListeners(0);
     this.unsubscribe = repo.onSpoolEvent((e) => this.onSpoolEvent(e));
   }
 
@@ -95,7 +97,8 @@ export class NotificationService extends EventEmitter implements Notifier {
         this.repo.insertNotification({ id: randomUUID(), userId: null, dedupeKey: input.dedupeKey ?? null, readAt: null, archivedAt: null, ...fields });
         this.repo.pruneNotifications(KEEP);
       }
-      this.emit("change", this.unreadCount());
+      // notify() can run inside the caller's transaction: announce the count once that has settled
+      setImmediate(() => this.emit("change", this.unreadCount()));
     } catch {
       // A notification must never break the action that raised it.
     }
@@ -143,7 +146,7 @@ export class NotificationService extends EventEmitter implements Notifier {
     if (e.deltaGrams >= 0 || (e.kind !== "used" && e.kind !== "adjusted" && e.kind !== "weighed")) return;
     try {
       const j = this.repo.getSpool(e.spoolId);
-      if (!j || (j.spool.status !== "sealed" && j.spool.status !== "open")) return;
+      if (!j || !inStock(j.spool.status)) return;
       const limits = { fraction: LOW_STOCK.fraction, grams: this.prefs.owner().lowStockGrams };
       const now = computeRemaining(j.spool.initialWeight, j.deltaSum).remaining;
       const before = computeRemaining(j.spool.initialWeight, j.deltaSum - e.deltaGrams).remaining;

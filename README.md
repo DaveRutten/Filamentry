@@ -15,6 +15,8 @@ Self-hosted filament inventory for 3D printing. Filamentry tracks how much filam
 
 ## What the test build does
 
+- **Overview**: the start page with your printer and AMS, key figures, spools running low, recent prints with their cost, and costs. Pick, size and arrange the tiles yourself.
+- **Search and notifications**: search spools, prints, imports and settings from the top bar (Ctrl K); the bell collects finished and failed prints, spools running low, unknown spools in the AMS, imports waiting and printers going offline.
 - **Inventory**: add spools by hand or from an AMS slot, see what is left, weigh or adjust them, and keep track of where each one is stored.
 - **Spool in slot**: RFID spools are linked to their AMS slot automatically; other trays get suggestions, or you pick the spool. Printers reconnect after a restart.
 - **Usage per print**: each print is booked on the spool it used, from the Bambu cloud's per-slot figures. Link a spool to a print afterwards and the history is corrected. Import recent prints too.
@@ -25,6 +27,7 @@ Self-hosted filament inventory for 3D printing. Filamentry tracks how much filam
 - **Follow a printer live** through the Bambu Lab cloud, with no LAN-only or developer mode needed: print state, progress, layers, AMS units with humidity and temperature, and every slot with material, colour, RFID and remaining percentage (RFID spools only).
 - **LAN connection** (optional): MQTT and an FTPS test straight to the printer with its access code. Recent X1 firmware may need LAN-only mode with developer mode for this.
 - **Raw messages**: the last messages from the printer, with serial numbers hidden, to see exactly what it sends.
+- **Settings** live under your profile: appearance (theme, paper grain, gradient, start page, currency), notifications per kind, the Bambu account, labels and about.
 
 Bambu Lab's cloud interface is not officially documented. Filamentry identifies itself with its own user agent and does not try to get past browser checks. If sign-in is blocked, you can paste the `token` cookie from your own browser session instead.
 

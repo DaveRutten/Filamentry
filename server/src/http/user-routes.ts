@@ -11,6 +11,7 @@ const listQuery = z.object({
   limit: z.coerce.number().int().min(1).max(100).catch(30),
   offset: z.coerce.number().int().min(0).catch(0),
 });
+const idParams = z.object({ id: z.string().min(1).max(64) });
 const searchQuery = z.object({
   q: z.string().max(100).catch(""),
   limit: z.coerce.number().int().min(1).max(20).catch(DEFAULT_PER_GROUP),
@@ -37,8 +38,8 @@ export function registerUserRoutes(
   });
   app.get("/api/notifications/unread-count", async () => ({ unread: notifications.unreadCount() }));
   app.post("/api/notifications/read-all", async () => ({ marked: notifications.markAllRead(), unread: notifications.unreadCount() }));
-  app.post<{ Params: { id: string } }>("/api/notifications/:id/read", async (req, reply) => notifications.markRead(req.params.id) ?? reply.code(404).send({ error: "Notification not found" }));
-  app.post<{ Params: { id: string } }>("/api/notifications/:id/archive", async (req, reply) => notifications.archive(req.params.id) ?? reply.code(404).send({ error: "Notification not found" }));
+  app.post("/api/notifications/:id/read", async (req, reply) => notifications.markRead(idParams.parse(req.params).id) ?? reply.code(404).send({ error: "Notification not found" }));
+  app.post("/api/notifications/:id/archive", async (req, reply) => notifications.archive(idParams.parse(req.params).id) ?? reply.code(404).send({ error: "Notification not found" }));
 
   app.get("/api/search", async (req) => {
     const q = searchQuery.parse(req.query);

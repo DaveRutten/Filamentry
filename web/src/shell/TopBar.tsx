@@ -117,7 +117,7 @@ export function TopBar({ printers, loaded, pending, user, onSignOut }: Props) {
   const prog = running.length ? Math.max(...running) : 0;
   return (
     <div className="topbar" style={{ "--prog": prog / 100 } as CSSProperties}>
-      <a className="topbar-mark" href="#/inventory" aria-label={t("app.name")}><LogoMark size={26} /></a>
+      <a className="topbar-mark" href="#/" aria-label={t("app.name")}><LogoMark size={26} /></a>
       <SearchBox />
       <LivePills printers={printers} loaded={loaded} />
       <AddMenu pending={pending} />

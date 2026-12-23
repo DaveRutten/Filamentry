@@ -36,8 +36,7 @@ function routeFromHash(): Where {
     return { route: "profile", profileTab: tab };
   }
   if (head === "profile") return { route: "profile", profileTab: parseProfileTab(sub) };
-  const bare = path === "";
-  const route: Route = head === "overview" || head === "import" || head === "printers" || head === "prints" ? head : bare ? "overview" : "inventory";
+  const route: Route = head === "inventory" || head === "import" || head === "printers" || head === "prints" ? head : "overview";
   return { route, profileTab: "account" };
 }
 

@@ -1,3 +1,4 @@
+import type { NotificationFilter } from "../notifications/service.js";
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, ne, sql } from "drizzle-orm";
 import type { Db } from "./index.js";
 import { authSettings, bambuAccount, filaments, importLines, imports, keyWrap, locations, manufacturers, meta, notifications, printJobs, printUsage, printers, sessions, slotAssignments, spoolEvents, spools, userPrefs, users, type UsageStatus } from "./schema.js";
@@ -595,13 +596,13 @@ export class Repo {
     );
   }
 
-  private notificationFilter(filter: "unread" | "all" | "archived") {
+  private notificationFilter(filter: NotificationFilter) {
     if (filter === "archived") return isNotNull(notifications.archivedAt);
     if (filter === "unread") return and(isNull(notifications.readAt), isNull(notifications.archivedAt));
     return isNull(notifications.archivedAt);
   }
 
-  listNotifications(filter: "unread" | "all" | "archived", limit: number, offset: number): NotificationRow[] {
+  listNotifications(filter: NotificationFilter, limit: number, offset: number): NotificationRow[] {
     return this.db
       .select()
       .from(notifications)
@@ -612,7 +613,7 @@ export class Repo {
       .all();
   }
 
-  countNotifications(filter: "unread" | "all" | "archived"): number {
+  countNotifications(filter: NotificationFilter): number {
     return this.db.select({ n: count() }).from(notifications).where(this.notificationFilter(filter)).get()?.n ?? 0;
   }
 

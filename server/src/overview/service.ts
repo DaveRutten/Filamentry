@@ -1,5 +1,5 @@
 import type { PrintJobRow, PrintUsageRow, Repo, SpoolJoined } from "../db/repo.js";
-import { computeRemaining } from "../inventory/weights.js";
+import { computeRemaining, inStock } from "../inventory/weights.js";
 
 /** Cents and grams are plain numbers: the currency is the viewer's choice and nothing is converted. */
 export interface Costs {
@@ -104,7 +104,7 @@ export class OverviewService {
         spentCents += priceCents;
         spentSpools++;
       }
-      if (status !== "sealed" && status !== "open") continue;
+      if (!inStock(status)) continue;
       if (priceCents === null) {
         withoutPrice++;
         continue;

@@ -27,6 +27,11 @@ export function effectiveSpoolWeight(filamentWeight: number | null, manufacturer
   return filamentWeight ?? manufacturerWeight ?? fallback;
 }
 
+/** A spool that still counts as stock: not used up, lost or given away. */
+export function inStock(status: string): boolean {
+  return status === "sealed" || status === "open";
+}
+
 export interface StockLimits {
   /** Fraction of the net weight below which a spool counts as low. */
   fraction: number;

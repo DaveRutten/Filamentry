@@ -111,11 +111,12 @@ describe("notification service", () => {
     expect(notes.unreadCount()).toBe(1);
   });
 
-  it("emits the unread count on every change", () => {
+  it("emits the unread count on every change", async () => {
     const { notes } = boot();
     const seen: number[] = [];
     notes.on("change", (n: number) => seen.push(n));
     notes.notify({ kind: "stock", level: "info", titleKey: "x" });
+    await new Promise((r) => setImmediate(r));
     notes.markAllRead();
     expect(seen).toEqual([1, 0]);
   });
